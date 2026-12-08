@@ -8,3 +8,6 @@ __pycache__/
 .DS_Store
 wraps/
 .share-keys.json
+npm/node_modules/
+npm/*.tgz
+npm/package-lock.json

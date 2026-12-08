@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Wrap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f3f3f1'/%3E%3Crect x='2' y='9' width='3' height='5' fill='%232a3fff'/%3E%3Crect x='6.5' y='5' width='3' height='9' fill='%232a3fff'/%3E%3Crect x='11' y='2' width='3' height='12' fill='%232a3fff'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Year Wrap is a year-in-review deck of how many tokens a developer spent on AI coding assistants, built from session history already on their own machine. A terminal command scans Claude Code and Codex transcripts and this page slides through nine cards: total tokens, value at API list prices against what the subscriptions cost, month bars, an hour-of-day clock, a day-by-day calendar streak, models, projects and tools. Flat warm-paper cards, hairline rules, electric blue serif italic headings, arrow keys and swipe to move. Like Spotify Wrapped for token spend, a coding wrap or usage statement.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;620&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Year Wrap. Layout: one page, nine cards on a native horizontal snap
+   scroller; flat warm paper, hairline rules, no radius and no shadow;
+   lowercase headings in tight Geist with a blue serif italic phrase. */
+:root{
+  --paper:#f3f3f1;
+  --card:#ffffff;
+  --ink:#0b0b0a;
+  --mute:#66665f;
+  --line:#deded8;
+  --blue:#2a3fff;
+  --tint:#d8dcff;
+
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+
+  /* sequential blue ramp, light to dark, monotonic in luminance */
+  --h0:#e9e9e5; --h1:#d8dcff; --h2:#aab4ff; --h3:#7b88ff; --h4:#4c5cff; --h5:#2a3fff;
+
+  --bar:58px;
+
+  /* Asymmetric curves: steep start, long settle. The built-in keywords are
+     too weak at this scale and read as flat. */
+  --ease-out-expo:cubic-bezier(.19,1,.22,1);
+  --ease-out-quad:cubic-bezier(.25,.46,.45,.94);
+
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{height:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-weight:450;font-size:16px;line-height:1.4;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  display:flex;flex-direction:column;overflow:hidden
+}
+i.s{font-family:var(--serif);font-weight:400;font-style:italic;color:var(--blue);letter-spacing:-.02em}
+
+/* ---------- top bar ---------- */
+.bar{
+  flex:0 0 auto;height:var(--bar);display:flex;align-items:center;gap:16px;
+  padding:0 clamp(14px,3vw,28px);border-bottom:1px solid var(--line);background:var(--card)
+}
+.brand{font-weight:620;letter-spacing:-.04em;font-size:16px;white-space:nowrap}
+.brand i{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--blue);letter-spacing:-.02em}
+.bar .sp{flex:1 1 auto;min-width:0}
+.count{font-size:13.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.count b{color:var(--ink);font-weight:500}
+.nav{display:flex;gap:6px;flex:0 0 auto}
+.nav button{
+  width:34px;height:34px;display:grid;place-items:center;padding:0;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer;font-size:15px;line-height:1
+}
+.nav button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.nav button:disabled{color:#c3c3bd;cursor:default}
+.nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* ---------- the deck ---------- */
+.deck{
+  flex:1 1 auto;min-height:0;display:flex;
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  scrollbar-width:none;-ms-overflow-style:none
+}
+.deck::-webkit-scrollbar{display:none}
+.card{
+  flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;
+  overflow-y:auto;overflow-x:hidden;
+  padding:clamp(20px,3.4vw,44px) clamp(14px,3vw,28px)
+}
+.sheet{
+  max-width:1060px;margin:0 auto;min-height:100%;
+  background:var(--card);border:1px solid var(--line);
+  padding:clamp(18px,3vw,36px);display:flex;flex-direction:column;justify-content:center
+}
+.chead{display:flex;gap:14px;align-items:flex-start;flex:0 0 auto}
+.chead .n{font-family:var(--serif);font-size:21px;line-height:1;color:var(--blue);padding-top:.45em;flex:0 0 auto}
+h2{font-size:clamp(25px,3.2vw,40px);letter-spacing:-.05em;line-height:1;font-weight:620;margin:0;text-wrap:balance}
+h2 i{font-family:var(--serif);font-weight:400;font-style:italic;color:var(--blue);letter-spacing:-.02em}
+h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
+.lede{margin:16px 0 0;font-size:clamp(15px,1.4vw,17px);line-height:1.45;color:var(--mute);max-width:58ch}
+.lede b{color:var(--ink);font-weight:500}
+.cbody{margin-top:clamp(16px,2.2vw,26px);flex:0 0 auto}
+
+/* ---------- cover: the landing ---------- */
+.cover .sheet{justify-content:center;padding-block:clamp(14px,2vw,28px)}
+.land{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,clamp(380px,34vw,520px));
+  gap:clamp(26px,5vw,72px);align-items:center}
+.pitch{min-width:0}
+
+.sq{display:inline-block;width:7px;height:7px;background:var(--blue);flex:0 0 auto}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 clamp(11px,1.5vw,17px);
+  font-size:13px;color:var(--ink);letter-spacing:-.01em}
+
+.h1{font-size:clamp(30px,3.9vw,51px);line-height:.95;letter-spacing:-.058em;font-weight:620;
+  margin:0;text-wrap:balance}
+.h1 i{display:block;font-family:var(--serif);font-weight:400;font-style:italic;
+  letter-spacing:-.025em;color:var(--blue);font-size:1.1em;line-height:1}
+.pitchbody{margin:clamp(13px,1.6vw,19px) 0 0;font-size:clamp(14px,1.05vw,15.5px);line-height:1.5;
+  color:var(--mute);max-width:44ch}
+.pitchbody b{color:var(--ink);font-weight:500}
+
+/* the control reads as one object: a field with its action attached */
+/* The hidden attribute loses to any display rule, so a bar told to hide
+   would otherwise keep showing a button that cannot do anything. */
+[hidden]{display:none!important}
+
+.runbar{display:flex;align-items:stretch;border:1px solid var(--ink);margin-top:clamp(15px,1.9vw,23px)}
+.runbar .fld{display:flex;align-items:center;gap:9px;flex:1 1 auto;min-width:0;
+  padding:0 16px;font-size:14px;color:var(--mute);white-space:nowrap}
+.runbar select{font-family:var(--sans);font-size:15px;font-weight:500;color:var(--ink);
+  background:transparent;border:0;padding:4px 0;font-variant-numeric:tabular-nums;cursor:pointer}
+.runbar select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.runbar .go{flex:0 0 auto;border:0;background:var(--ink);color:var(--card);
+  font-family:var(--sans);font-weight:500;font-size:15px;letter-spacing:-.01em;
+  padding:15px 24px;cursor:pointer;transition:background-color .18s ease}
+.runbar .go:hover:not(:disabled){background:var(--blue)}
+.runbar .go:disabled{background:var(--line);color:var(--mute);cursor:default}
+.runbar .go:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.opts{display:flex;flex-wrap:wrap;align-items:center;gap:9px 16px;margin:12px 0 0;
+  font-size:12.5px;color:var(--mute)}
+.opts .subs{display:flex;flex-wrap:wrap;gap:9px 14px;align-items:center}
+.opts label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.opts input[type=number]{font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--ink);
+  background:var(--card);border:1px solid var(--line);padding:4px 6px;width:62px;
+  font-variant-numeric:tabular-nums}
+.opts .chk{cursor:pointer}
+.opts .chk input{accent-color:var(--blue);width:14px;height:14px}
+.opts input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+.noapi{margin-top:clamp(12px,1.4vw,17px)}
+.noapi .say{margin:0 0 9px;font-size:13.5px;line-height:1.48;color:var(--ink);max-width:54ch}
+.noapi .row{display:flex;flex-wrap:wrap;gap:9px;margin:11px 0 9px}
+.noapi .row:empty{display:none}
+.noapi .alt{margin:0;font-size:12.5px;color:var(--mute)}
+.noapi .alt label,.noapi .lnk{color:var(--blue);text-decoration:underline;text-underline-offset:2px;
+  cursor:pointer}
+.noapi .alt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--blue)}
+.noapi .lnk{background:none;border:0;padding:0;font:inherit;font-size:12.5px}
+.noapi .file{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;color:var(--blue);border-bottom:2px solid var(--tint);padding-bottom:1px}
+
+.warnstrip{margin:13px 0 0;padding:9px 0 9px 13px;border-left:2px solid var(--blue);
+  font-size:12.5px;line-height:1.45;color:var(--ink);max-width:54ch}
+.warnstrip b{font-weight:500}
+.warnstrip code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  color:var(--blue)}
+
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px;margin:clamp(13px,1.6vw,18px) 0 0;
+  font-size:12.5px;color:var(--mute)}
+.meta span{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.meta i{width:5px;height:5px;background:var(--line);flex:0 0 auto}
+.meta span:first-child{color:var(--ink);font-weight:500}
+.meta span:first-child i{background:var(--blue)}
+
+/* ---------- cover: the preview ---------- */
+.preview{min-width:0}
+.stack{position:relative;padding:39px 39px 0 0}
+.pl{position:absolute;top:39px;right:39px;left:0;bottom:0;display:block;
+  border:1px solid var(--line);background:var(--card)}
+.pl1{transform:translate(13px,-13px);z-index:2}
+.pl2{transform:translate(26px,-26px);z-index:1}
+.pl3{transform:translate(39px,-39px);z-index:0}
+.pcard{position:relative;z-index:3;border:1px solid var(--line);background:var(--card);
+  padding:clamp(14px,1.4vw,19px);font-size:12.5px}
+.pc-top{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:11.5px;
+  padding-bottom:13px}
+.pc-top b{color:var(--ink);font-weight:500}
+.pc-top .pc-right{margin-left:auto}
+.pc-id{display:flex;align-items:center;gap:11px;padding-bottom:12px}
+.pc-av{width:38px;height:38px;flex:0 0 auto;background:var(--h2);display:grid;place-items:center;
+  font-weight:620;font-size:16px;color:var(--card);letter-spacing:-.03em}
+.pc-id b{display:block;font-size:16px;font-weight:620;letter-spacing:-.035em;line-height:1.15;
+  overflow-wrap:anywhere}
+.pc-id span{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.pc-era{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--blue);
+  font-size:clamp(26px,2.6vw,34px);letter-spacing:-.02em;line-height:1;margin:0 0 11px}
+.pc-badge{display:inline-block;background:var(--blue);color:var(--card);font-weight:500;
+  font-size:13px;letter-spacing:-.01em;padding:6px 10px;margin:0 0 11px}
+.pc-line{margin:0 0 13px;line-height:1.45;color:var(--ink)}
+.pc-heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,4px);gap:1.5px;
+  margin-bottom:13px;overflow:hidden}
+.pc-heat i{display:block;width:4px;height:4px;background:var(--h0)}
+.pc-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;
+  border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:13px 0;margin-bottom:13px}
+.pc-stats b{display:block;font-size:19px;font-weight:620;letter-spacing:-.04em;line-height:1}
+.pc-stats span{display:block;color:var(--mute);font-size:11.5px;margin-top:3px}
+.pc-quote{border:1px solid var(--line);padding:10px 12px;margin-bottom:11px}
+.pc-qh{display:flex;align-items:baseline;gap:10px;color:var(--mute);font-size:11px;
+  margin-bottom:5px}
+.pc-qh b{margin-left:auto;color:var(--ink);font-weight:500}
+.pc-quote p{margin:0;line-height:1.4;overflow-wrap:anywhere}
+.pc-foot{display:flex;color:var(--mute);font-size:11px}
+.pc-foot span:last-child{margin-left:auto}
+
+@media (max-width:1040px){
+  .land{grid-template-columns:minmax(0,1fr)}
+  /* the preview is the one thing a narrow card can lose and still make sense */
+  .preview{display:none}
+}
+
+/* ---------- tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.tile{background:var(--card);padding:16px}
+.tile .v{display:block;font-weight:620;font-size:clamp(21px,2.8vw,29px);letter-spacing:-.045em;line-height:1.05}
+.tile .k{color:var(--mute);font-size:12.5px;margin-top:6px}
+.tile .s{color:var(--mute);font-size:12px;margin-top:3px;opacity:.8}
+.tile.lit .v{color:var(--blue)}
+
+/* ---------- segmented bar ---------- */
+.seg{display:flex;gap:2px;height:34px;margin:0 0 14px}
+.seg span{min-width:3px}
+.seglegend{display:flex;flex-wrap:wrap;gap:7px 24px;margin:0;padding:0;list-style:none}
+.seglegend li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.sw{width:11px;height:11px;flex:0 0 auto}
+.seglegend b{color:var(--ink);font-weight:500}
+.panel{border:1px solid var(--line);padding:16px;margin-top:20px}
+
+/* ---------- vertical bars ---------- */
+.vbars{position:relative;display:flex;align-items:flex-end;gap:3px;padding-right:46px;
+  height:clamp(140px,26vh,230px)}
+
+/* A recessive grid: it gives the columns a scale to be read against, and it
+   sits behind them so it never competes with the data. */
+/* The grid is capped to the width the columns actually occupy: a rule that
+   runs on past the last bar reads as an empty category rather than a scale. */
+.vgrid{position:absolute;left:0;right:46px;top:0;bottom:0;pointer-events:none;z-index:0}
+.vgrid .gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--line)}
+/* the baseline belongs to the grid too, so it stops where the columns do */
+.vgrid .gl.base{border-top-style:solid}
+.vgrid .gl span{
+  position:absolute;left:100%;top:-6px;font-size:10px;line-height:1;color:var(--mute);
+  padding-left:8px;letter-spacing:.01em;white-space:nowrap
+}
+.vb{position:relative;z-index:1}
+.vb{flex:1 1 0;min-width:0;max-width:104px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.vb i{display:block;background:var(--h2);border-radius:4px 4px 0 0;min-height:2px}
+.vb.hi i{background:var(--blue)}
+.vb:hover i{background:var(--h4)}
+.vb:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.vaxis{display:flex;gap:3px;margin-top:8px;padding-right:46px}
+.vaxis span{flex:1 1 0;min-width:0;max-width:104px;text-align:center;font-size:11px;color:var(--mute);overflow:hidden}
+.vaxis span.hi{color:var(--blue)}
+
+/* ---------- share sheet ----------
+   A sheet, not a toast: publishing somebody's year is a decision, and a
+   decision wants the page to stop and the thing itself to be readable. */
+.scrim{position:fixed;inset:0;background:rgba(11,11,10,.42);z-index:40;
+  opacity:0;pointer-events:none;transition:opacity .22s ease}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet2{position:fixed;z-index:41;right:0;top:0;bottom:0;width:min(520px,100vw);
+  background:var(--card);border-left:1px solid var(--line);overflow-y:auto;
+  transform:translateX(16px);opacity:0;pointer-events:none;
+  transition:transform .26s var(--ease-out-expo),opacity .2s ease}
+.sheet2.on{transform:none;opacity:1;pointer-events:auto}
+.sheet2 .in{padding:clamp(22px,2.6vw,34px)}
+.sheet2 h2{margin:0;font-size:clamp(21px,1.7vw,26px);font-weight:620;letter-spacing:-.03em}
+.sheet2 .lede{margin:9px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute);max-width:46ch}
+.sheet2 .x{position:absolute;top:14px;right:16px;border:0;background:none;
+  font-size:19px;line-height:1;color:var(--mute);cursor:pointer;padding:6px}
+.sheet2 .x:hover{color:var(--ink)}
+
+.swhat{margin:22px 0 0;border-top:1px solid var(--line)}
+.swhat section{padding:15px 0;border-bottom:1px solid var(--line)}
+.swhat h3{margin:0 0 9px;font-size:11px;font-weight:500;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--mute)}
+.swhat ul{margin:0;padding:0;list-style:none}
+.swhat li{position:relative;padding-left:19px;margin-bottom:5px;font-size:13px;
+  line-height:1.45;color:var(--ink)}
+.swhat li:before{position:absolute;left:0;top:.52em;width:7px;height:1.5px;content:""}
+.swhat .up li:before{background:var(--blue)}
+.swhat .no li:before{background:var(--line)}
+.swhat .no li{color:var(--mute)}
+
+.sheet2 details{margin-top:15px}
+.sheet2 summary{font-size:12.5px;color:var(--blue);cursor:pointer;
+  text-underline-offset:2px}
+.sheet2 pre{margin:11px 0 0;max-height:230px;overflow:auto;background:var(--paper);
+  border:1px solid var(--line);padding:11px 13px;font-size:11px;line-height:1.5;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;
+  word-break:break-word}
+.sheet2 .act{display:flex;gap:10px;align-items:center;margin-top:21px;flex-wrap:wrap}
+.sheet2 .go{border:0;background:var(--ink);color:#fff;font:inherit;font-size:14px;
+  font-weight:500;padding:13px 21px;cursor:pointer;
+  transition:background .16s ease,transform .14s var(--ease-out-quad)}
+.sheet2 .go:hover{background:var(--blue)}
+.sheet2 .go:active{transform:scale(.985)}
+.sheet2 .go[disabled]{opacity:.5;cursor:default;transform:none;background:var(--ink)}
+.sheet2 .quiet{border:1px solid var(--line);background:none;font:inherit;
+  font-size:13px;padding:12px 16px;cursor:pointer;color:var(--ink)}
+.sheet2 .quiet:hover{border-color:var(--ink)}
+.sheet2 .err{margin:13px 0 0;font-size:12.5px;color:var(--blue)}
+
+.slink{margin-top:19px;border:1px solid var(--ink);padding:14px 15px}
+.slink .u{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:13px;color:var(--blue);word-break:break-all}
+.slink .row2{display:flex;gap:9px;margin-top:11px;flex-wrap:wrap}
+.sprev{margin-top:17px;font-size:12px;color:var(--mute)}
+.sprev b{font-weight:500;color:var(--ink)}
+
+.sharebtn{border:1px solid var(--line);background:none;font:inherit;font-size:12.5px;
+  padding:7px 13px;cursor:pointer;color:var(--ink);margin-right:13px;
+  transition:border-color .16s ease}
+.sharebtn:hover{border-color:var(--ink)}
+
+/* ---------- share diagram ----------
+   One cell is a third of a percent of the year. Reading across tells you
+   which thing is being used and how far it runs before the next one starts,
+   which a list of bars cannot show at a glance. */
+.waffle{display:grid;grid-template-columns:repeat(100,1fr);grid-auto-rows:11px;gap:2px;
+  margin-bottom:9px}
+.waffle i{display:block;background:var(--h0);min-width:0}
+.wcap{margin:0 0 15px;font-size:11.5px;color:var(--mute)}
+
+/* ---------- horizontal bars ---------- */
+.hbars{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.hrow{display:grid;grid-template-columns:minmax(100px,28%) 1fr auto;align-items:center;gap:15px;background:var(--card);padding:10px 15px}
+.hrow:hover{background:#fbfbfa}
+.hrow:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.hrow .nm{font-size:14px;overflow-wrap:anywhere;line-height:1.3}
+.hrow .sub{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+.hrow .track{height:11px;background:var(--h0)}
+.hrow .track i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0;min-width:2px}
+.hrow .vl{font-weight:500;font-size:13.5px;white-space:nowrap}
+
+/* ---------- calendar ---------- */
+.calscroll{overflow-x:auto;padding-bottom:8px}
+.calmon,.cal{min-width:770px}
+.calmon{display:grid;gap:3px;margin-bottom:7px}
+.calmon span{font-size:11px;color:var(--mute);white-space:nowrap}
+.cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);gap:3px}
+.cal i{display:block;width:13px;height:13px;background:var(--h0)}
+.cal i.off{background:transparent;border:1px solid var(--line)}
+.cal i:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.scale{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--mute)}
+.scale i{display:block;width:13px;height:13px}
+
+/* ---------- money ---------- */
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px}
+.mcell{background:var(--card);padding:20px}
+.mcell .v{display:block;font-weight:620;font-size:clamp(26px,4vw,40px);letter-spacing:-.05em;line-height:1}
+.mcell .k{color:var(--mute);font-size:12.5px;margin-top:8px}
+.mcell.lit .v{color:var(--blue)}
+
+/* ---------- tables ---------- */
+details{margin-top:16px}
+summary{cursor:pointer;font-size:13px;color:var(--blue);width:fit-content;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";font-family:var(--serif);font-style:italic}
+details[open] summary::before{content:"- "}
+summary:hover{text-decoration:underline}
+summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.tscroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);max-height:300px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:440px}
+th,td{text-align:right;padding:8px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:11.5px;color:var(--mute);font-weight:500;background:var(--card);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:0}
+
+/* ---------- numbered notes ---------- */
+.steps{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin:0;padding:0;list-style:none}
+.steps li{background:var(--card);padding:9px 16px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.steps .n{font-family:var(--serif);font-size:19px;line-height:1.1;color:var(--blue)}
+.steps p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.45}
+.steps b{color:var(--ink);font-weight:500}
+
+/* ---------- command ---------- */
+.cmd{display:flex;align-items:center;gap:11px;border:1px solid var(--line);padding:13px 15px;margin:0 0 12px;overflow-x:auto}
+.cmd code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--blue);white-space:nowrap}
+.cmd .d{color:var(--mute);font-family:ui-monospace,monospace;font-size:13px;flex:0 0 auto}
+.btn{font-family:var(--sans);font-weight:500;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 16px;cursor:pointer}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.verdict{font-size:15px;line-height:1.5;color:var(--ink);margin:18px 0 0;
+  padding-top:15px;border-top:1px solid var(--line);max-width:74ch}
+.verdict b{font-weight:620}
+.foot{margin-top:18px;color:var(--mute);font-size:12.5px}
+
+/* ---------- dots ---------- */
+.dots{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  height:46px;border-top:1px solid var(--line);background:var(--card);padding:0 14px;
+  overflow-x:auto;scrollbar-width:none
+}
+.dots::-webkit-scrollbar{display:none}
+.dots button{
+  width:30px;height:4px;padding:0;border:0;background:var(--line);cursor:pointer;flex:0 0 auto;
+  transition:background .18s
+}
+.dots button[aria-current="true"]{background:var(--blue)}
+.dots button:hover{background:var(--h3)}
+.dots button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+/* ---------- demo banner ---------- */
+.banner{flex:0 0 auto;background:var(--tint);border-bottom:1px solid var(--line)}
+.banner .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:11px clamp(14px,3vw,28px)}
+.banner .tag{font-family:var(--serif);font-style:italic;color:var(--blue);font-size:16px;flex:0 0 auto}
+.banner p{margin:0;font-size:13px;color:#3a3a52;flex:1 1 260px}
+.banner label{font-size:13px;font-weight:500;border:1px solid var(--blue);color:var(--blue);padding:8px 14px;cursor:pointer;background:var(--card)}
+.banner label:hover{background:var(--blue);color:var(--card)}
+.banner input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
+
+.emptybox{
+  display:grid;place-items:center;min-height:52px;height:100%;background:var(--card);
+  border:1px dashed var(--line);color:var(--mute);font-size:13px;text-align:center;padding:14px
+}
+
+/* ---------- run panel (cover card) ---------- */
+.pbar{height:6px;background:var(--h0);overflow:hidden;margin:13px 0 9px}
+.pbar i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s linear}
+.pbar.idle i{width:35%;animation:sweep 1.1s ease-in-out infinite alternate}
+@keyframes sweep{from{margin-left:0}to{margin-left:65%}}
+.pmsg{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.runnote{margin:10px 0 0;font-size:12.5px;color:var(--mute)}
+.runnote.bad{color:#b3261e}
+
+/* ---------- tooltip ---------- */
+#tip{
+  position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:var(--ink);color:var(--paper);padding:8px 11px;font-size:12px;line-height:1.45;max-width:240px
+}
+#tip.on{opacity:1}
+#tip .t{display:block;font-weight:500}
+#tip .d{display:block;color:#b9b9b2}
+
+@media (max-width:620px){
+  .hrow{grid-template-columns:minmax(80px,40%) 1fr auto;gap:10px;padding:10px 12px}
+  .strip span{border-right:0;padding-right:0;margin-right:16px}
+  .sheet{padding:18px 16px}
+  .count{display:none}
+}
+/* ---------- motion ----------------------------------------------------
+   One entrance per card, fired when that card becomes the active one and
+   played once, so scrolling back and forth does not replay it. Transitions
+   rather than keyframes throughout: a transition interpolates from wherever
+   the element currently is, so a reveal caught mid-flight stays smooth.
+   Only transform and opacity are animated.
+
+   The whole system is scoped to .anim, which the document sets on itself
+   while parsing. Without scripting nothing is ever hidden. */
+.anim .card .chead,
+.anim .card .cbody>*,
+.anim .card.cover .sheet>*{
+  opacity:0;transform:translateY(9px);
+  transition:opacity .52s var(--ease-out-expo),transform .52s var(--ease-out-expo)
+}
+/* The tail of a card is supporting material: it fades without travelling, so
+   the eye is drawn to the headline and the chart rather than to everything. */
+.anim .card .cbody>*:nth-child(n+4){transform:none}
+.anim .card.live .chead,
+.anim .card.live .cbody>*,
+.anim .card.cover.live .sheet>*{opacity:1;transform:none}
+
+.anim .card.live .chead{transition-delay:30ms}
+.anim .card.live .cbody>*:nth-child(1){transition-delay:150ms}
+.anim .card.live .cbody>*:nth-child(2){transition-delay:225ms}
+.anim .card.live .cbody>*:nth-child(3){transition-delay:285ms}
+.anim .card.live .cbody>*:nth-child(n+4){transition-delay:335ms}
+.anim .card.cover.live .sheet>*:nth-child(1){transition-delay:20ms}
+.anim .card.cover.live .sheet>*:nth-child(2){transition-delay:150ms}
+.anim .card.cover.live .sheet>*:nth-child(3){transition-delay:215ms}
+.anim .card.cover.live .sheet>*:nth-child(n+4){transition-delay:300ms}
+
+/* Bars grow with a transform, never with width or height: scaling is a
+   composite-only operation, so twelve of them at once still hold frame. */
+.anim .hrow .track i{transform:scaleX(0);transform-origin:left center;
+  transition:transform .6s var(--ease-out-expo),background .18s ease}
+.anim .card.live .hrow .track i{transform:scaleX(1);
+  transition-delay:calc(210ms + var(--i,0)*52ms)}
+
+.anim .vb i{transform:scaleY(0);transform-origin:bottom center;
+  transition:transform .64s var(--ease-out-expo),background .18s ease}
+.anim .card.live .vb i{transform:scaleY(1);
+  transition-delay:calc(200ms + var(--i,0)*19ms)}
+
+/* The grid is drawn before the columns arrive, so the scale is already there
+   to read them against. */
+.anim .vgrid .gl{opacity:0;transform:scaleX(.985);transform-origin:left center;
+  transition:opacity .4s ease,transform .5s var(--ease-out-expo)}
+.anim .card.live .vgrid .gl{opacity:1;transform:none;
+  transition-delay:calc(80ms + var(--g,0)*40ms)}
+
+.anim .waffle i{opacity:0;transform:scale(.72);
+  transition:opacity .34s ease,transform .4s var(--ease-out-expo)}
+.anim .card.live .waffle i{opacity:1;transform:none;
+  transition-delay:calc(170ms + var(--c,0)*4ms)}
+
+/* The year fills in as a sweep from January rather than all at once. */
+.anim .cal i{opacity:0;transform:scale(.74);
+  transition:opacity .36s ease,transform .42s var(--ease-out-expo)}
+.anim .card.live .cal i{opacity:1;transform:none;
+  transition-delay:calc(140ms + var(--c,0)*7ms)}
+
+.anim .seg{transform:scaleX(0);transform-origin:left center;
+  transition:transform .66s var(--ease-out-expo)}
+.anim .card.live .seg{transform:scaleX(1);transition-delay:230ms}
+
+/* ---------- press and hover ---------- */
+.btn,.nav button{transition:border-color .16s ease,color .16s ease,
+  background-color .16s ease,transform .16s var(--ease-out-quad)}
+.btn:active,.nav button:active:not(:disabled){transform:scale(.97)}
+.hrow{transition:background-color .18s ease}
+.dots button{transition:background-color .18s ease,transform .2s var(--ease-out-quad)}
+@media (hover:hover) and (pointer:fine){
+  /* gated: on touch a tap fires hover, which would leave states stuck on */
+  .dots button:hover{transform:scaleY(1.9)}
+  .nav button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  /* Gentler, not absent: the fades that explain what just appeared stay,
+     every movement goes. */
+  .deck{scroll-behavior:auto}
+  .anim .card .chead,
+  .anim .card .cbody>*,
+  .anim .card.cover .sheet>*{transform:none;transition:opacity .2s ease}
+  .anim .hrow .track i,.anim .vb i,.anim .seg,
+  .anim .card.live .hrow .track i,.anim .card.live .vb i,
+  .anim .card.live .seg{transform:none;transition:background-color .18s ease}
+  .anim .cal i,.anim .card.live .cal i{transform:none;transition:opacity .2s ease}
+  .anim .waffle i,.anim .card.live .waffle i{transform:none;transition:opacity .2s ease}
+  .anim .vgrid .gl,.anim .card.live .vgrid .gl{transform:none;transition:opacity .2s ease}
+  .btn:active,.nav button:active:not(:disabled){transform:none}
+  .dots button:hover{transform:none}
+}
+</style>
+<script>/* set before first paint: the reveal rules are scoped to .anim, so a
+  page without scripting never hides anything it cannot bring back */
+document.documentElement.className="anim";</script>
+</head>
+<body>
+
+<div class="bar">
+  <span class="brand">Coding Wrap <span id="h-year">2026</span> <i>wrapped.</i></span>
+  <span class="sp"></span>
+  <span class="count"><b id="c-now">1</b> / <span id="c-all">10</span></span>
+  <button class="sharebtn" id="sharebtn" type="button" hidden>share my wrap</button>
+  <span class="nav">
+    <button id="prev" type="button" aria-label="Previous card">&#8592;</button>
+    <button id="next" type="button" aria-label="Next card">&#8594;</button>
+  </span>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet2" id="sheet" role="dialog" aria-modal="true"
+       aria-labelledby="sh-title" hidden>
+  <button class="x" id="sh-x" type="button" aria-label="Close">&times;</button>
+  <div class="in">
+    <h2 id="sh-title">Share your wrap</h2>
+    <p class="lede">This puts a page on the internet that anyone with the link can
+      read, and leaves a copy on the server that hosts it. Nothing goes until you
+      press the button.</p>
+
+    <div class="swhat">
+      <section><h3>What goes up</h3><ul class="up" id="sh-up"></ul></section>
+      <section><h3>What stays here</h3><ul class="no" id="sh-no"></ul></section>
+    </div>
+
+    <details>
+      <summary>See the exact data</summary>
+      <pre id="sh-json">loading</pre>
+    </details>
+
+    <div class="act">
+      <button class="go" id="sh-go" type="button">create my link</button>
+      <button class="quiet" id="sh-cancel" type="button">not now</button>
+    </div>
+    <p class="err" id="sh-err" hidden></p>
+
+    <div class="slink" id="sh-done" hidden>
+      <a class="u" id="sh-url" href="#" target="_blank" rel="noopener">link</a>
+      <div class="row2">
+        <button class="quiet" id="sh-copy" type="button">copy link</button>
+        <button class="quiet" id="sh-del" type="button">take it down</button>
+      </div>
+    </div>
+    <p class="sprev" id="sh-prev" hidden></p>
+  </div>
+</aside>
+
+<div class="deck" id="deck" tabindex="-1">
+
+  <section class="card cover" data-slug="cover" aria-label="Cover">
+    <div class="sheet">
+     <div class="land">
+
+      <div class="pitch">
+        <p class="eyebrow"><i class="sq"></i> coding wrap <span id="h-year2">2026</span></p>
+        <h1 class="h1">your year in tokens,<i>counted on this machine.</i></h1>
+        <p class="pitchbody"><span id="pb-lead">press run. </span>get <b>your totals</b>, <b>your busiest day</b>,
+          <b>your models</b>, your projects, what the subscriptions covered, and what the
+          same year would have cost through Surplus.</p>
+
+        <div id="run" hidden>
+          <input type="file" id="pick" accept=".json,application/json" hidden>
+          <div class="runbar" id="runidle">
+            <span class="fld"><label for="r-year">year</label><select id="r-year"></select></span>
+            <button class="go" id="r-go" type="button">run the scan</button>
+          </div>
+          <div id="runprog" hidden>
+            <div class="pbar" id="r-bar"><i id="r-fill"></i></div>
+            <span class="pmsg" id="r-msg">starting</span>
+          </div>
+          <p class="opts" id="r-opts">
+            <span class="subs" id="r-subs"></span>
+            <label class="chk" for="r-redact"><input type="checkbox" id="r-redact"> hide project names</label>
+          </p>
+
+          <div class="noapi" id="noapi" hidden>
+            <p class="say">A page opened off the disk cannot start anything on your computer,
+              so nothing here can count your year.</p>
+            <p class="say"><b>Double-click <span class="file" id="na-file">run.cmd</span> in the
+              Year Wrap folder.</b> It starts the counter and reopens this deck, already scanning.</p>
+            <div class="row">
+              <button class="btn" id="na-show" type="button" hidden>show my last scan</button>
+            </div>
+            <p class="alt">Prefer a terminal? <code id="na-cmd">python serve.py</code>
+              in that folder does the same thing.
+              <button class="lnk" id="na-copy" type="button">copy</button>
+              &nbsp;&middot;&nbsp; <label for="pick">load a wrap-data.json</label></p>
+          </div>
+        </div>
+
+        <p class="warnstrip" id="h-warn" hidden></p>
+        <p class="meta" id="h-meta"></p>
+        <p class="runnote" id="r-note"></p>
+      </div>
+
+      <div class="preview" aria-hidden="true">
+        <div class="stack">
+          <i class="pl pl3"></i><i class="pl pl2"></i><i class="pl pl1"></i>
+          <div class="pcard">
+            <div class="pc-top"><i class="sq"></i><b>year wrap</b><span>coding</span>
+              <span class="pc-right" id="p-year"></span></div>
+            <div class="pc-id">
+              <i class="pc-av" id="p-av"></i>
+              <div><b id="p-name"></b><span id="p-sub"></span></div>
+            </div>
+            <p class="pc-era" id="p-era"></p>
+            <p class="pc-badge" id="p-badge"></p>
+            <p class="pc-line" id="p-line"></p>
+            <div class="pc-heat" id="p-heat"></div>
+            <div class="pc-stats" id="p-stats"></div>
+            <div class="pc-quote">
+              <div class="pc-qh"><span>largest single request</span><b id="p-qv"></b></div>
+              <p id="p-qt"></p>
+            </div>
+            <div class="pc-foot"><span>run it yourself</span><span>year-wrap</span></div>
+          </div>
+        </div>
+      </div>
+
+     </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="ledger" aria-label="The ledger">
+    <div class="sheet">
+      <div class="chead"><span class="n">01</span><div>
+        <h2>The ledger, <i>line by line.</i></h2>
+        <p class="lede" id="l-ledger"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="tiles" id="t-ledger"></div>
+        <div class="panel">
+          <h3>Where the tokens went</h3>
+          <div class="seg" id="seg"></div>
+          <ul class="seglegend" id="seglegend"></ul>
+        </div>
+        <p class="lede" id="l-cache" style="max-width:66ch"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="money" aria-label="What the subscriptions covered">
+    <div class="sheet">
+      <div class="chead"><span class="n">02</span><div>
+        <h2>What the subscriptions <i>covered.</i></h2>
+        <p class="lede" id="l-money"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="money" id="m-money"></div>
+        <div class="hbars" id="m-prov"></div>
+        <details>
+          <summary>per subscription, in numbers</summary>
+          <div class="tscroll"><table id="tb-prov"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="months" aria-label="Month by month">
+    <div class="sheet">
+      <div class="chead"><span class="n">03</span><div>
+        <h2>Month <i>by month.</i></h2>
+        <p class="lede" id="l-month"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="vbars" id="v-month"></div>
+        <div class="vaxis" id="a-month"></div>
+        <details>
+          <summary>monthly totals</summary>
+          <div class="tscroll"><table id="tb-month"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="hours" aria-label="The hours you keep">
+    <div class="sheet">
+      <div class="chead"><span class="n">04</span><div>
+        <h2>The hours <i>you keep.</i></h2>
+        <p class="lede" id="l-clock"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="vbars" id="v-hour"></div>
+        <div class="vaxis" id="a-hour"></div>
+        <details>
+          <summary>tokens by hour</summary>
+          <div class="tscroll"><table id="tb-hour"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="calendar" aria-label="Every day shaded">
+    <div class="sheet">
+      <div class="chead"><span class="n">05</span><div>
+        <h2>Every day, <i>shaded.</i></h2>
+        <p class="lede" id="l-cal"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="calscroll">
+          <div class="calmon" id="c-months"></div>
+          <div class="cal" id="c-cal"></div>
+        </div>
+        <div class="scale">
+          <span>quiet</span>
+          <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i>
+          <i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i>
+          <span>busiest</span>
+        </div>
+        <div class="tiles" id="t-cal" style="margin-top:22px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="models" aria-label="Who did the work">
+    <div class="sheet">
+      <div class="chead"><span class="n">06</span><div>
+        <h2>Who did <i>the work.</i></h2>
+        <p class="lede" id="l-model"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="waffle" id="w-model" aria-hidden="true"></div>
+        <p class="wcap" id="wc-model"></p>
+        <div class="hbars" id="m-model"></div>
+        <details>
+          <summary>per model, in numbers</summary>
+          <div class="tscroll"><table id="tb-model"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="projects" aria-label="Where it went">
+    <div class="sheet">
+      <div class="chead"><span class="n">07</span><div>
+        <h2>Where it <i>went.</i></h2>
+        <p class="lede" id="l-proj"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="waffle" id="w-proj" aria-hidden="true"></div>
+        <p class="wcap" id="wc-proj"></p>
+        <div class="hbars" id="m-proj"></div>
+        <h3 style="margin:16px 0 11px">Tools called most</h3>
+        <div class="hbars" id="m-tool"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="surplus" aria-label="Through Surplus Intelligence">
+    <div class="sheet">
+      <div class="chead"><span class="n">08</span><div>
+        <h2>Through <i>Surplus Intelligence.</i></h2>
+        <p class="lede" id="l-surp"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="money" id="m-surp"></div>
+        <div class="hbars" id="m-surprov"></div>
+        <p class="verdict" id="surp-verdict"></p>
+        <p class="foot" id="surp-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="method" aria-label="How this was counted">
+    <div class="sheet">
+      <div class="chead"><span class="n">09</span><div>
+        <h2>How this was <i>counted.</i></h2>
+        <p class="lede">Every number in this deck comes from session files already on your machine. Nothing is uploaded, and the page reads one JSON file the command writes beside it.</p>
+      </div></div>
+      <div class="cbody">
+        <p class="cmd"><span class="d">$</span><code id="cmdtext">python wrap.py --year 2026</code></p>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px">
+          <button class="btn" id="copycmd" type="button">copy command</button>
+          <button class="btn" id="copysum" type="button">copy my summary</button>
+        </div>
+        <ol class="steps" id="notes"></ol>
+        <p class="foot" id="foot"></p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="dots" id="dots" aria-label="Cards"></nav>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script src="wrap-data.js"></script>
+<script>
+(function(){
+"use strict";
+
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+/* Before a scan, every figure is a placeholder: the deck shows its shape
+   without inventing numbers. Placeholders cycle XX, YY, ZZ so a sentence
+   with three of them reads as three different figures. */
+var PH=["XX","YY","ZZ","NN","QQ","RR"],phi=0;
+function ph(){return PH[(phi++)%PH.length];}
+function none(v){return v===null||v===undefined||(typeof v==="number"&&!isFinite(v));}
+function comma(n){return none(n)?ph():Math.round(n).toLocaleString("en-US");}
+function compact(n){
+  if(none(n))return ph();
+  var a=Math.abs(n);
+  if(a>=1e12)return (n/1e12).toFixed(2)+"T";
+  if(a>=1e9) return (n/1e9).toFixed(2)+"B";
+  if(a>=1e6) return (n/1e6).toFixed(1)+"M";
+  if(a>=1e3) return (n/1e3).toFixed(1)+"K";
+  return String(Math.round(n));
+}
+function usd(n){if(none(n))return "$"+ph();return n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+(+n).toFixed(2);}
+function pct(x,dp){if(none(x))return ph()+"%";return ((x||0)*100).toFixed(dp===undefined?1:dp)+"%";}
+function hourLabel(h){return h===0?"midnight":h===12?"noon":(h%12||12)+(h<12?"am":"pm");}
+function dateLabel(iso){
+  if(!iso)return "";
+  var p=iso.slice(0,10).split("-");
+  return MON[+p[1]-1]+" "+(+p[2])+", "+p[0];
+}
+function el(tag,cls,txt){
+  var n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(txt!==undefined&&txt!==null)n.textContent=txt;
+  return n;
+}
+
+/* ---------------- the deck ---------------- */
+var deck=document.getElementById("deck");
+var cards=[].slice.call(deck.querySelectorAll(".card"));
+var dots=document.getElementById("dots");
+var prevBtn=document.getElementById("prev"),nextBtn=document.getElementById("next");
+var nowEl=document.getElementById("c-now");
+var active=0;
+
+document.getElementById("c-all").textContent=cards.length;
+
+cards.forEach(function(c,ix){
+  var b=el("button");
+  b.type="button";
+  b.setAttribute("aria-label","Card "+(ix+1)+", "+(c.getAttribute("aria-label")||""));
+  b.addEventListener("click",function(){go(ix,true);});
+  dots.appendChild(b);
+});
+
+function go(ix,setHash){
+  ix=Math.max(0,Math.min(cards.length-1,ix));
+  deck.scrollTo({left:cards[ix].offsetLeft-deck.offsetLeft,behavior:motion()});
+  if(setHash)location.hash=cards[ix].dataset.slug;
+  mark(ix);
+}
+function reduced(){
+  return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function motion(){
+  return reduced()?"instant":"smooth";
+}
+/* A card animates in the first time it is reached and then stays put:
+   replaying the reveal on every pass would turn a flourish into a tic. */
+function live(ix){
+  var c=cards[ix];
+  if(!c||c.classList.contains("live"))return;
+  c.classList.add("live");
+  countCells(c);
+}
+
+/* After a scan every card holds new nodes, which the browser paints in their
+   finished state. Clearing .live and forcing a reflow before putting it back
+   gives the deck one honest fill-in on the card being looked at. */
+function replay(){
+  [].forEach.call(cards,function(c){c.classList.remove("live");});
+  void deck.offsetWidth;
+  live(active);
+}
+
+function mark(ix){
+  active=ix;
+  live(ix);
+  nowEl.textContent=ix+1;
+  prevBtn.disabled=ix===0;
+  nextBtn.disabled=ix===cards.length-1;
+  [].forEach.call(dots.children,function(d,i){
+    if(i===ix)d.setAttribute("aria-current","true");else d.removeAttribute("aria-current");
+  });
+  /* every card stays in the accessibility tree and tab order: hiding the
+     off-screen ones would strand the focusable elements inside them */
+}
+prevBtn.addEventListener("click",function(){go(active-1,true);});
+nextBtn.addEventListener("click",function(){go(active+1,true);});
+
+/* free scrolling (swipe, trackpad) keeps the counter honest without
+   writing a history entry for every drag */
+var settle=null;
+deck.addEventListener("scroll",function(){
+  tipOff();
+  if(settle)clearTimeout(settle);
+  settle=setTimeout(function(){
+    var ix=Math.round(deck.scrollLeft/Math.max(1,deck.clientWidth));
+    if(ix!==active)mark(ix);
+  },90);
+},{passive:true});
+
+document.addEventListener("keydown",function(e){
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+  if(e.key==="ArrowRight"){e.preventDefault();go(active+1,true);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();go(active-1,true);}
+  else if(e.key==="Home"){e.preventDefault();go(0,true);}
+  else if(e.key==="End"){e.preventDefault();go(cards.length-1,true);}
+});
+
+function fromHash(){
+  var h=(location.hash||"").replace(/^#/,"");
+  if(!h)return 0;
+  for(var i=0;i<cards.length;i++)if(cards[i].dataset.slug===h)return i;
+  return 0;
+}
+window.addEventListener("hashchange",function(){go(fromHash(),false);});
+window.addEventListener("resize",function(){
+  deck.scrollTo({left:cards[active].offsetLeft-deck.offsetLeft,behavior:"instant"});
+});
+
+/* ---------------- tooltip ---------------- */
+var tip=document.getElementById("tip");
+function tipOn(target,title,detail){
+  tip.innerHTML="";
+  tip.appendChild(el("span","t",title));
+  if(detail)tip.appendChild(el("span","d",detail));
+  tip.classList.add("on");
+  var r=target.getBoundingClientRect(),b=tip.getBoundingClientRect();
+  var x=Math.max(8,Math.min(r.left+r.width/2-b.width/2,window.innerWidth-b.width-8));
+  var y=r.top-b.height-10;
+  if(y<8)y=r.bottom+10;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+}
+function tipOff(){tip.classList.remove("on");}
+function hoverable(node,title,detail){
+  node.tabIndex=0;
+  node.setAttribute("aria-label",title+(detail?". "+detail:""));
+  node.addEventListener("mouseenter",function(){tipOn(node,title,detail);});
+  node.addEventListener("focus",function(){tipOn(node,title,detail);});
+  node.addEventListener("mouseleave",tipOff);
+  node.addEventListener("blur",tipOff);
+}
+
+function waiting(text){
+  var d=el("div","emptybox",text||"Runs after the scan.");
+  return d;
+}
+
+function table(host,cols,rows){
+  host.innerHTML="";
+  var th=el("thead"),tr=el("tr");
+  cols.forEach(function(c){tr.appendChild(el("th",null,c));});
+  th.appendChild(tr);host.appendChild(th);
+  var tb=el("tbody");
+  if(!rows.length){
+    var tr0=el("tr"),td0=el("td",null,"Runs after the scan.");
+    td0.colSpan=cols.length;td0.style.textAlign="left";td0.style.color="var(--mute)";
+    tr0.appendChild(td0);tb.appendChild(tr0);
+  }
+  rows.forEach(function(r){
+    var t=el("tr");
+    r.forEach(function(c){t.appendChild(el("td",null,c));});
+    tb.appendChild(t);
+  });
+  host.appendChild(tb);
+}
+
+/* ---------------- the un-scanned deck ----------------
+   Every figure is null, so the formatters print placeholders and the charts
+   print "Runs after the scan." Nothing here pretends to be measured. */
+function blank(){
+  return {
+    blank:true,
+    generated_at:null,
+    scope:{years:[new Date().getFullYear()],first_activity:null,last_activity:null,
+           files_scanned:0,redacted:false},
+    totals:{input:null,output:null,cache_read:null,cache_write:null,thinking:null,
+            total:null,requests:null,cost:null,prompts:null,sessions:null,
+            days_active:null,projects:null,branches:null,tool_calls:null,cache_hit_rate:null},
+    money:{api_equivalent:null,subscriptions_paid:null,multiple:null},
+    surplus:{rows:[],list_total:null,surplus_total:null,saved:null,share:null,
+             subscriptions_paid:null,vs_subscriptions:null,source:null,note:null},
+    providers:[],models:[],months:[],days:[],hours:[],weekdays:[],projects:[],tools:[],
+    highlights:{busiest_day:null,peak_hour:null,peak_weekday:null,night_share:null,
+                weekend_share:null,thinking_share:null,biggest_request:null,
+                streak:null,top_sessions:[],unpriced_models:[]}
+  };
+}
+
+/* ---------------- charts ---------------- */
+var D=null;
+
+function pickTop(list,n){
+  var sorted=(list||[]).slice().sort(function(a,b){return b.total-a.total;});
+  if(sorted.length<=n)return {rows:sorted,rest:null};
+  return {rows:sorted.slice(0,n),rest:{
+    total:sorted.slice(n).reduce(function(a,r){return a+r.total;},0),
+    cost:sorted.slice(n).reduce(function(a,r){return a+(r.cost||0);},0),
+    count:sorted.length-n}};
+}
+
+/* Ramp steps in rank order. The deck has no filters, so a category's step
+   never changes under it, and every one is named on the bar directly below:
+   identity is never carried by colour alone. */
+var RAMP=["var(--h5)","var(--h4)","var(--h3)","var(--h2)","var(--h1)"];
+var REST="var(--h0)";
+
+/* Cells are handed out by largest remainder, so they total exactly CELLS and
+   a category with a real share can never round away to nothing. */
+var CELLS=300;
+function waffle(host,cap,items,unitText){
+  host.innerHTML="";
+  var total=items.reduce(function(a,b){return a+(b.value||0);},0);
+  if(!total){cap.textContent="";host.appendChild(waiting());return;}
+  var exact=items.map(function(it){return (it.value||0)/total*CELLS;});
+  var base=exact.map(Math.floor);
+  var left=CELLS-base.reduce(function(a,b){return a+b;},0);
+  exact.map(function(v,i){return {i:i,r:v-Math.floor(v)};})
+    .sort(function(a,b){return b.r-a.r;})
+    .slice(0,Math.max(0,left))
+    .forEach(function(o){base[o.i]++;});
+  var n=0;
+  items.forEach(function(it,i){
+    for(var k=0;k<base[i];k++){
+      var c=el("i");
+      c.style.background=it.color||REST;
+      c.style.setProperty("--c",n%100);
+      host.appendChild(c);n++;
+    }
+  });
+  cap.textContent="each cell is a third of a percent of "+unitText+
+    ", in the order of the list below";
+}
+
+function hbars(host,items,fmt){
+  host.innerHTML="";
+  if(!items.length){host.appendChild(waiting());return;}
+  var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
+  items.forEach(function(it,ix){
+    var row=el("div","hrow");
+    var nm=el("div","nm");
+    nm.appendChild(el("span",null,it.label));
+    if(it.sub)nm.appendChild(el("span","sub",it.sub));
+    row.appendChild(nm);
+    var tr=el("div","track"),fill=el("i");
+    fill.style.width=Math.max(1.2,it.value/max*100)+"%";
+    if(it.color)fill.style.background=it.color;
+    row.style.setProperty("--i",ix);
+    tr.appendChild(fill);row.appendChild(tr);
+    var v=fmt?fmt(it):compact(it.value);
+    row.appendChild(el("div","vl",v));
+    hoverable(row,it.label,v+(it.tip?" / "+it.tip:""));
+    host.appendChild(row);
+  });
+}
+
+function vbars(barHost,axisHost,items,unit){
+  barHost.innerHTML="";axisHost.innerHTML="";
+  if(!items.length){barHost.appendChild(waiting());return;}
+  var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
+  var peak=items.reduce(function(m,i){return i.value>m.value?i:m;},items[0]||{value:0});
+
+  /* A quarter-step grid, drawn behind the columns, so a bar can be read as a
+     quantity instead of only against its neighbours. */
+  var grid=el("div","vgrid");
+  grid.style.maxWidth=(items.length*104+(items.length-1)*3)+"px";
+  var base=el("div","gl base");
+  base.style.bottom="0";base.style.setProperty("--g",0);
+  grid.appendChild(base);
+  [0.25,0.5,0.75,1].forEach(function(f,gi){
+    var g=el("div","gl");
+    g.style.bottom=(f*100)+"%";
+    g.style.setProperty("--g",gi+1);   /* the scale draws upward from the base */
+    g.appendChild(el("span",null,compact(max*f)));
+    grid.appendChild(g);
+  });
+  barHost.appendChild(grid);
+
+  items.forEach(function(it,ix){
+    var b=el("div","vb"+(it===peak?" hi":"")),i=el("i");
+    i.style.height=Math.max(2,it.value/max*100)+"%";
+    b.style.setProperty("--i",ix);
+    b.appendChild(i);
+    hoverable(b,it.label,compact(it.value)+" "+unit+(it.tip?" / "+it.tip:""));
+    barHost.appendChild(b);
+    axisHost.appendChild(el("span",it===peak?"hi":null,it.short));
+  });
+}
+
+function calendar(data,year){
+  var host=document.getElementById("c-cal"),mh=document.getElementById("c-months");
+  host.innerHTML="";mh.innerHTML="";
+  var y=+year||new Date().getFullYear(),byDay={};
+  (data.days||[]).forEach(function(d){byDay[d.name]=d;});
+  var vals=(data.days||[]).map(function(d){return d.total;}).sort(function(a,b){return a-b;});
+  function step(v){
+    if(!v||!vals.length)return 0;
+    var q=vals.filter(function(x){return x<=v;}).length/vals.length;
+    return q<=0.2?1:q<=0.4?2:q<=0.6?3:q<=0.8?4:5;
+  }
+  var start=new Date(Date.UTC(y,0,1));
+  start=new Date(start.getTime()-((start.getUTCDay()+6)%7)*86400000);
+  var end=new Date(Date.UTC(y,11,31));
+  var weeks=Math.ceil((end-start)/(7*86400000))+1,monthCols={};
+  /* days outside the retained window are drawn empty, not as quiet days:
+     there is no transcript left on disk to count either way */
+  var S=data.scope||{};
+  var from=String(S.first_activity||"").slice(0,10),to=String(S.last_activity||"").slice(0,10);
+  var nothing=!(data.days||[]).length;
+  for(var w=0;w<weeks;w++){
+    for(var r=0;r<7;r++){
+      var cur=new Date(start.getTime()+(w*7+r)*86400000),c=el("i");
+      c.style.setProperty("--c",w);  /* the year fills in as a sweep from January */
+      if(cur.getUTCFullYear()!==y){c.style.background="transparent";host.appendChild(c);continue;}
+      var iso=cur.toISOString().slice(0,10),rec=byDay[iso];
+      if(nothing||(!rec&&from&&(iso<from||(to&&iso>to)))){
+        c.className="off";
+        hoverable(c,dateLabel(iso),nothing?"not scanned yet":"outside the window still on disk");
+      }else{
+        c.style.background="var(--h"+step(rec?rec.total:0)+")";
+        hoverable(c,dateLabel(iso),rec?compact(rec.total)+" tokens, "+comma(rec.requests)+" requests":"nothing logged");
+      }
+      host.appendChild(c);
+      if(r===0&&!(cur.getUTCMonth() in monthCols))monthCols[cur.getUTCMonth()]=w;
+    }
+  }
+  for(var w2=0;w2<weeks;w2++){
+    var lbl="";
+    for(var m in monthCols)if(monthCols[m]===w2)lbl=MON[+m];
+    mh.appendChild(el("span",null,lbl));
+  }
+  mh.style.gridTemplateColumns="repeat("+weeks+",13px)";
+  host.style.gridTemplateColumns="repeat("+weeks+",13px)";
+  var activeDays=(data.days||[]).length;
+  document.getElementById("l-cal").innerHTML=nothing
+    ? "Every day of the year, shaded by how many tokens ran through it, with your longest unbroken run."
+    : "<b>"+comma(activeDays)+"</b> day"+(activeDays===1?"":"s")+" of "+y+" have a request on record. "+
+    "Each filled square is one day, shaded by how many tokens ran through it. "+
+    "Outlined squares fall outside the window still on disk.";
+}
+
+/* Formatters by name, so a cell can say how it wants to be written while
+   it counts. */
+var FMT={usd:usd,pct:pct,compact:compact,comma:comma};
+
+/* Mark a value cell as countable. Only ever called with a real measurement:
+   a placeholder has nothing to count towards. */
+function countable(node,raw,fmt){
+  if(typeof raw==="number"&&isFinite(raw)){
+    node.setAttribute("data-n",raw);
+    node.setAttribute("data-f",fmt||"comma");
+  }
+  return node;
+}
+
+/* Run the count on every marked cell in a card. Cheap: one rAF loop drives
+   them all, and each cell writes only its own text. */
+function countCells(card){
+  var cells=[].slice.call(card.querySelectorAll("[data-n]"));
+  if(!cells.length)return;
+  if(reduced()){
+    cells.forEach(function(n){
+      n.textContent=(FMT[n.getAttribute("data-f")]||comma)(+n.getAttribute("data-n"));
+    });
+    return;
+  }
+  var t0=null,dur=820;
+  function frame(ts){
+    if(t0===null)t0=ts;
+    var p=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-p,4);
+    cells.forEach(function(n){
+      var f=FMT[n.getAttribute("data-f")]||comma,target=+n.getAttribute("data-n");
+      n.textContent=f(p<1?target*e:target);
+    });
+    if(p<1)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function countUp(node,target){
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||!target){node.textContent=compact(target);return;}
+  var t0=null;
+  function frame(ts){
+    if(t0===null)t0=ts;
+    var p=Math.min(1,(ts-t0)/1500);
+    node.textContent=compact(target*(1-Math.pow(1-p,4)));
+    if(p<1)requestAnimationFrame(frame);else node.textContent=compact(target);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- render ---------------- */
+function streakLabel(H){
+  return (H.streak&&H.streak.longest!=null?comma(H.streak.longest):ph())+" days";
+}
+function ratio(a,b){
+  return (none(a)||none(b)||!b?ph():Math.round(a/b))+"x";
+}
+
+/* The era is one honest reading of the shape of the year, taken in order of
+   how unusual the trait is: the first that qualifies wins. */
+function eraOf(T,H){
+  if(none(T.total))return "your era";
+  var night=H.night_share||0,wknd=H.weekend_share||0,cache=T.cache_hit_rate||0,
+      st=(H.streak&&H.streak.days)||0;
+  if(night>=0.18)return "the night shift";
+  if(st>=30)return "the unbroken run";
+  if(cache>=0.96)return "the long session";
+  if(wknd>=0.30)return "the weekend build";
+  if((T.requests||0)/Math.max(1,T.prompts||1)>=15)return "the delegator";
+  return "the steady hand";
+}
+
+/* The badge is the single most striking true thing, not a summary. */
+function badgeOf(T,H,data){
+  if(none(T.total))return "one line of terminal, that is all";
+  var st=(H.streak&&H.streak.days)||0,cache=T.cache_hit_rate||0,night=H.night_share||0;
+  var top=(data.projects||[])[0];
+  if(st>=21)return st+" days without missing one";
+  if(cache>=0.97)return pct(cache)+" of it read back from cache";
+  if(top&&T.total&&top.total/T.total>=0.75)return pct(top.total/T.total)+" of the year in one repo";
+  if(night>=0.15)return pct(night)+" of it between midnight and six";
+  if(st>=10)return st+" days unbroken";
+  return comma(T.requests)+" requests, one keyboard";
+}
+
+/* A compact year strip: the same daily data as card 05, at a glance. */
+function miniHeat(host,data){
+  host.innerHTML="";
+  var days=data.days||[],byDay={},vals=[];
+  days.forEach(function(d){byDay[d.name]=d.total;vals.push(d.total);});
+  vals.sort(function(a,b){return a-b;});
+  function step(v){
+    if(!v||!vals.length)return 0;
+    var q=vals.filter(function(x){return x<=v;}).length/vals.length;
+    return q<=0.2?1:q<=0.4?2:q<=0.6?3:q<=0.8?4:5;
+  }
+  var S=data.scope||{},y=+(Array.isArray(S.years)?S.years[0]:(S.first_activity||"").slice(0,4))
+    ||new Date().getFullYear();
+  var start=new Date(Date.UTC(y,0,1));
+  start=new Date(start.getTime()-((start.getUTCDay()+6)%7)*86400000);
+  for(var w=0;w<53;w++)for(var r=0;r<7;r++){
+    var cur=new Date(start.getTime()+(w*7+r)*86400000),c=el("i");
+    c.style.setProperty("--c",w);
+    if(cur.getUTCFullYear()===y){
+      var iso=cur.toISOString().slice(0,10);
+      if(iso in byDay)c.style.background="var(--h"+step(byDay[iso])+")";
+    }else c.style.background="transparent";
+    host.appendChild(c);
+  }
+}
+
+function render(data){
+  D=data;
+  var T=data.totals,H=data.highlights||{},S=data.scope||{};
+  var blank=data.blank===true;
+  phi=0;
+
+  var year=Array.isArray(S.years)?S.years[0]:(S.first_activity||"").slice(0,4);
+  document.getElementById("h-year").textContent=year||"";
+  document.getElementById("h-year2").textContent=year||"";
+  document.title="Year Wrap "+(year||"");
+
+  /* the standing claims about the tool, then what the last run found */
+  var meta=document.getElementById("h-meta");meta.innerHTML="";
+  [blank?"reads local session files":compact(T.total)+" tokens counted",
+   "no login",(window.WRAP_SHARED?"shared by its owner":"nothing uploaded unless you share"),
+   blank?"about a minute":comma(S.files_scanned||0)+" session files read"
+  ].forEach(function(t){
+    var sp=el("span");sp.appendChild(el("i"));
+    sp.appendChild(document.createTextNode(t));
+    meta.appendChild(sp);
+  });
+
+  /* Anything the scanner could not read is said on the first card. A total
+     that silently drops a whole tool reads as confident and is wrong. */
+  var warn=document.getElementById("h-warn");
+  var sn=(data.scanner_notes||[]).filter(Boolean);
+  warn.hidden=!sn.length;
+  if(sn.length)warn.innerHTML="<b>Counted without everything.</b> "+
+    sn.join(" ").replace(/pip install (\S+)/g,"<code>pip install $1</code>");
+
+  /* ---- the preview card ---- */
+  var top=(data.projects||[])[0];
+  document.getElementById("p-year").textContent=(year||"")+" on this machine";
+  document.getElementById("p-av").textContent=blank?"-":String(top&&top.name||"?").slice(0,1).toUpperCase();
+  document.getElementById("p-name").textContent=blank?"your top project":(top&&top.name||"no project");
+  document.getElementById("p-sub").textContent=blank
+    ? "fills in when the scan finishes"
+    : (top&&T.total?pct(top.total/T.total)+" of the year":"the heaviest project");
+  document.getElementById("p-era").textContent=eraOf(T,H);
+  document.getElementById("p-badge").textContent=badgeOf(T,H,data);
+  document.getElementById("p-line").innerHTML=blank
+    ? "A card like this one, built from the session files already on this machine."
+    : "You spent "+(year||"the year")+" inside long agent sessions, firing off <b>"+comma(T.requests)+
+      "</b> requests across <b>"+comma(T.projects)+"</b> projects from <b>"+comma(T.days_active)+
+      "</b> days at the keyboard.";
+  miniHeat(document.getElementById("p-heat"),data);
+
+  var ps=document.getElementById("p-stats");ps.innerHTML="";
+  var peakM=(data.months||[]).reduce(function(a,b){return !a||b.total>a.total?b:a;},null);
+  [[compact(T.total),"tokens",blank?null:T.total,"compact"],
+   [comma(T.requests),"requests",blank?null:T.requests,"comma"],
+   [streakLabel(H),"best streak",null,null],
+   [blank?ph():(peakM?MON[+peakM.name.split("-")[1]-1].toLowerCase():"n/a"),"loudest month",null,null]
+  ].forEach(function(p){
+    var d=el("div");
+    d.appendChild(countable(el("b",null,p[0]),p[2],p[3]));
+    d.appendChild(el("span",null,p[1]));
+    ps.appendChild(d);
+  });
+
+  var br2=H.biggest_request||{};
+  document.getElementById("p-qv").textContent=blank?ph():compact(br2.tokens);
+  document.getElementById("p-qt").textContent=blank
+    ? "The single heaviest request of the year, and what answered it."
+    : (br2.model?br2.model+", in one turn.":"nothing on record yet.");
+
+  /* 01 */
+  var words=Math.round((T.output+(T.thinking||0))*0.75);
+  document.getElementById("l-ledger").innerHTML=blank
+    ? "How many prompts you typed, what they turned into, and how much of the year was writing."
+    : "You typed <b>"+comma(T.prompts)+"</b> prompts. They became <b>"+comma(T.requests)+
+    "</b> model requests, <b>"+comma(T.tool_calls)+"</b> tool calls and roughly <b>"+compact(words)+
+    "</b> words of writing and reasoning.";
+
+  var th=document.getElementById("t-ledger");th.innerHTML="";
+  [{v:comma(T.prompts),k:"prompts you typed",n:T.prompts,f:"comma"},
+   {v:comma(T.requests),k:"requests to a model",n:T.requests,f:"comma"},
+   {v:compact(T.output),k:"tokens written back",n:T.output,f:"compact",s:T.thinking?compact(T.thinking)+" of it reasoning":null},
+   {v:comma(T.projects),k:"projects touched",n:T.projects,f:"comma",s:T.branches?comma(T.branches)+" git branches":null},
+   {v:comma(T.sessions),k:"sessions opened",n:T.sessions,f:"comma"},
+   {v:ratio(T.requests,T.prompts),k:"requests per prompt",lit:true}
+  ].forEach(function(t){
+    var c=el("div","tile"+(t.lit?" lit":""));
+    c.appendChild(countable(el("span","v",t.v),blank?null:t.n,t.f));
+    c.appendChild(el("div","k",t.k));
+    if(t.s)c.appendChild(el("div","s",t.s));
+    th.appendChild(c);
+  });
+
+  var mix=[
+    {label:"cache reads",v:T.cache_read,c:"var(--h5)"},
+    {label:"cache writes",v:T.cache_write,c:"var(--h4)"},
+    {label:"fresh input",v:T.input,c:"var(--h3)"},
+    {label:"output",v:T.output,c:"var(--h2)"}
+  ].filter(function(m){return m.v>0;});
+  var seg=document.getElementById("seg");seg.innerHTML="";
+  var lg=document.getElementById("seglegend");lg.innerHTML="";
+  if(blank){
+    seg.appendChild(waiting());
+    ["cache reads","cache writes","fresh input","output"].forEach(function(name){
+      var li=el("li"),sw=el("i","sw");
+      sw.style.background="var(--h0)";
+      li.appendChild(sw);li.appendChild(el("b",null,ph()+"%"));
+      li.appendChild(el("span",null,name));
+      lg.appendChild(li);
+    });
+  }else mix.forEach(function(m){
+    var s=el("span");
+    s.style.flex=m.v+" 1 0";s.style.background=m.c;
+    hoverable(s,m.label,compact(m.v)+" tokens, "+pct(m.v/T.total)+" of the year");
+    seg.appendChild(s);
+    var li=el("li"),sw=el("i","sw");
+    sw.style.background=m.c;
+    li.appendChild(sw);
+    li.appendChild(el("b",null,pct(m.v/T.total)));
+    /* the dominant share leaves the rest as slivers, so each carries its count */
+    li.appendChild(el("span",null,m.label+", "+compact(m.v)));
+    lg.appendChild(li);
+  });
+  document.getElementById("l-cache").innerHTML=blank
+    ? "How much of what the models read came from cache rather than at the full input rate."
+    : "<b>"+pct(T.cache_hit_rate)+"</b> of what the models read came from cache rather than at the full input rate. "+
+    "That is the main reason the next card is not several times larger.";
+
+  /* 02 */
+  var M=data.money;
+  document.getElementById("l-money").innerHTML=blank
+    ? "What the same traffic would have cost at public API list rates, against what you actually pay."
+    : "At public API list rates the same traffic would have cost <b>"+usd(M.api_equivalent)+
+    "</b>. The subscriptions that actually carried it cost <b>"+usd(M.subscriptions_paid)+"</b>.";
+  var mc=document.getElementById("m-money");mc.innerHTML="";
+  [[usd(M.api_equivalent),"at API list prices",false,M.api_equivalent,"usd"],
+   [usd(M.subscriptions_paid),"paid in subscriptions",false,M.subscriptions_paid,"usd"],
+   [(M.multiple?M.multiple+"x":(blank?ph()+"x":"n/a")),"value per dollar subscribed",true]
+  ].forEach(function(c){
+    var d=el("div","mcell"+(c[2]?" lit":""));
+    d.appendChild(countable(el("span","v",c[0]),blank?null:c[3],c[4]));
+    d.appendChild(el("div","k",c[1]));
+    mc.appendChild(d);
+  });
+  hbars(document.getElementById("m-prov"),data.providers.map(function(p){
+    return {label:p.label,sub:p.vendor+", "+p.months_active+" month"+(p.months_active===1?"":"s")+" active",
+      value:p.api_equivalent,tip:compact(p.total)+" tokens over "+comma(p.requests)+" requests"};
+  }),function(it){return usd(it.value);});
+  table(document.getElementById("tb-prov"),
+    ["subscription","tokens","requests","sessions","days","paid","at list price","ratio"],
+    data.providers.map(function(p){return [p.label,compact(p.total),comma(p.requests),comma(p.sessions),
+      comma(p.days_active),usd(p.subscription_paid),usd(p.api_equivalent)+(p.estimated_pricing?" est.":""),
+      p.multiple?p.multiple+"x":"n/a"];}));
+
+  /* 03 */
+  var mrows=(data.months||[]).map(function(m){
+    var p=m.name.split("-");
+    return {label:MON[+p[1]-1]+" "+p[0],short:MON[+p[1]-1],value:m.total,tip:comma(m.requests)+" requests"};
+  });
+  var peakM=mrows.reduce(function(a,b){return b.value>a.value?b:a;},mrows[0]||{value:0,label:"n/a"});
+  document.getElementById("l-month").innerHTML=blank
+    ? "Which month ran hottest, and by how much."
+    : "<b>"+peakM.label+"</b> was the heaviest month at <b>"+compact(peakM.value)+"</b> tokens"+
+    (mrows.length>1?", about "+(peakM.value/(T.total/mrows.length)).toFixed(1)+" times an average month in this window.":".");
+  vbars(document.getElementById("v-month"),document.getElementById("a-month"),mrows,"tokens");
+  table(document.getElementById("tb-month"),["month","tokens","requests","at list price"],
+    (data.months||[]).map(function(m){var p=m.name.split("-");
+      return [MON[+p[1]-1]+" "+p[0],comma(m.total),comma(m.requests),usd(m.cost)];}));
+
+  /* 04 */
+  var hrows=(data.hours||[]).map(function(h){
+    var n=+h.name;
+    return {label:hourLabel(n),short:(n%3===0?String(n):""),value:h.total};
+  });
+  document.getElementById("l-clock").innerHTML=blank
+    ? "The hour you work most, how much of the year happened after midnight, and how much at the weekend."
+    : "Your busiest hour is <b>"+(none(H.peak_hour)?ph():hourLabel(H.peak_hour))+"</b>. <b>"+pct(H.night_share)+
+    "</b> of the year's tokens went between midnight and six, and <b>"+pct(H.weekend_share)+
+    "</b> of them on a Saturday or Sunday"+
+    (H.peak_weekday!==null&&H.peak_weekday!==undefined?". "+DOW[H.peak_weekday]+" is your heaviest weekday.":".");
+  vbars(document.getElementById("v-hour"),document.getElementById("a-hour"),hrows,"tokens");
+  table(document.getElementById("tb-hour"),["hour","tokens","requests","share of year"],
+    (data.hours||[]).map(function(h){return [hourLabel(+h.name),comma(h.total),comma(h.requests),
+      pct(h.total/Math.max(1,T.total),2)];}));
+
+  /* 05 */
+  calendar(data,year);
+  var bd=H.busiest_day||{},br=H.biggest_request||{};
+  var ct=document.getElementById("t-cal");ct.innerHTML="";
+  [{v:streakLabel(H),k:"longest unbroken streak",lit:true,
+    s:H.streak&&H.streak.start?dateLabel(H.streak.start)+" to "+dateLabel(H.streak.end):null},
+   {v:compact(bd.total),k:"busiest single day",n:bd.total,f:"compact",
+    s:bd.date?dateLabel(bd.date)+", "+comma(bd.requests||0)+" requests":null},
+   {v:compact(br.tokens),k:"largest single request",n:br.tokens,f:"compact",s:br.model||null},
+   {v:compact(none(T.total)?null:T.total/Math.max(1,T.days_active)),k:"tokens on an average active day",
+    n:none(T.total)?null:T.total/Math.max(1,T.days_active),f:"compact"}
+  ].forEach(function(t){
+    var c=el("div","tile"+(t.lit?" lit":""));
+    c.appendChild(countable(el("span","v",t.v),blank?null:t.n,t.f));
+    c.appendChild(el("div","k",t.k));
+    if(t.s)c.appendChild(el("div","s",t.s));
+    ct.appendChild(c);
+  });
+
+  /* 06 */
+  var mp=pickTop(data.models,5);
+  var mitems=mp.rows.map(function(m,i){
+    return {label:m.name,sub:usd(m.cost)+" at list price",value:m.total,
+      color:RAMP[i],tip:comma(m.requests)+" requests"};
+  });
+  if(mp.rest)mitems.push({label:mp.rest.count+" other models",sub:usd(mp.rest.cost)+" at list price",
+    value:mp.rest.total,color:REST});
+  waffle(document.getElementById("w-model"),document.getElementById("wc-model"),
+    mitems,"the year's tokens");
+  var lead=mp.rows[0];
+  document.getElementById("l-model").innerHTML=blank?
+    "Which models answered you, and what each would have cost at list price.":lead?
+    "<b>"+lead.name+"</b> handled <b>"+pct(lead.total/T.total)+"</b> of your tokens and <b>"+
+    usd(lead.cost)+"</b> of the list-price total.":"";
+  hbars(document.getElementById("m-model"),mitems);
+  table(document.getElementById("tb-model"),["model","tokens","requests","output","at list price"],
+    (data.models||[]).map(function(m){return [m.name,comma(m.total),comma(m.requests),comma(m.output),usd(m.cost)];}));
+
+  /* 07: kept to six plus a remainder row so the card fits without scrolling */
+  var pp=pickTop(data.projects,5);
+  var pitems=pp.rows.map(function(p,i){
+    return {label:p.name,value:p.total,color:RAMP[i],tip:comma(p.requests)+" requests"};});
+  if(pp.rest)pitems.push({label:pp.rest.count+" smaller projects",value:pp.rest.total,color:REST});
+  waffle(document.getElementById("w-proj"),document.getElementById("wc-proj"),
+    pitems,"the year's tokens");
+  var lp=pp.rows[0];
+  document.getElementById("l-proj").innerHTML=blank?
+    "Which repositories ate the year, and the tools called most inside them.":lp?
+    "<b>"+lp.name+"</b> took <b>"+pct(lp.total/T.total)+"</b> of the year on its own"+
+    (S.redacted?". Project names are replaced with pseudonyms in this file.":"")+".":"";
+  hbars(document.getElementById("m-proj"),pitems);
+  /* four, so the card still fits once the share strip is above it */
+  hbars(document.getElementById("m-tool"),(data.tools||[]).slice(0,4).map(function(t){
+    return {label:t.name,value:t.count};
+  }),function(it){return comma(it.value)+" calls";});
+
+  /* 08: Surplus resells the SAME models out of bulk and leftover provider
+     quota, so this is a discount on the identical traffic, not a cheaper
+     model. It publishes one headline rate per provider, which is why the
+     saving is computed per provider rather than per model. */
+  var SI=data.surplus||{};
+  document.getElementById("l-surp").innerHTML=blank
+    ? "Surplus Intelligence resells the same models out of bulk and leftover provider quota. This card reprices your year at its rates."
+    : "The same requests, the same models, bought from resold quota instead of at the counter. The year would have cleared at <b>"+
+      usd(SI.surplus_total)+"</b> rather than <b>"+usd(SI.list_total)+"</b>, a saving of <b>"+usd(SI.saved)+"</b>.";
+
+  var sc=document.getElementById("m-surp");sc.innerHTML="";
+  [[usd(SI.list_total),"at API list prices",false,SI.list_total,"usd"],
+   [usd(SI.surplus_total),"through Surplus",false,SI.surplus_total,"usd"],
+   [(none(SI.share)?ph()+"%":pct(SI.share)),"cut off the bill",true,SI.share,"pct"]
+  ].forEach(function(c){
+    var d=el("div","mcell"+(c[2]?" lit":""));
+    d.appendChild(countable(el("span","v",c[0]),blank?null:c[3],c[4]));
+    d.appendChild(el("div","k",c[1]));
+    sc.appendChild(d);
+  });
+
+  hbars(document.getElementById("m-surprov"),(SI.rows||[]).map(function(r){
+    return {label:r.label,
+      sub:r.vendor+", "+pct(r.discount)+" off"+(r.published?"":", site average"),
+      value:r.saved,
+      tip:usd(r.list)+" becomes "+usd(r.surplus)};
+  }),function(it){return usd(it.value)+" saved";});
+
+  /* The honest comparison is against what was actually paid, not against list
+     price, and at a heavy-subscription year it can go the other way. */
+  var vs=SI.vs_subscriptions;
+  var verdict=document.getElementById("surp-verdict");
+  verdict.innerHTML=blank
+    ? ""
+    : none(vs)?"":(vs>0
+      ? "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid, Surplus still comes in <b>"+
+        usd(vs)+"</b> under."
+      : "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid in subscriptions, Surplus would have cost <b>"+
+        usd(-vs)+"</b> more. The discount is real; at this volume the flat subscription is simply the better deal.");
+  verdict.hidden=!verdict.innerHTML;
+
+  document.getElementById("surp-note").textContent=blank
+    ? "Discount rates are the headline figure Surplus publishes per provider."
+    : (SI.note||"")+" Rates from "+(SI.source||"the Surplus site")+", and they move with the market.";
+
+  /* 09 */
+  document.getElementById("cmdtext").textContent="python wrap.py --year "+(year||new Date().getFullYear());
+  var notes=document.getElementById("notes");notes.innerHTML="";
+  var items=[
+    "<b>Where the numbers come from.</b> Claude Code writes a usage line per request, Codex a token record per session rollout, OpenCode a token count and real cost per message. All three are read, duplicate request ids dropped, then summed.",
+    "<b>What it cannot see.</b> Only a tool that records its own counts can be counted. Copilot CLI, aider, Cline and Antigravity keep none, so work done there is missing rather than zero.",
+    "<b>The window is shorter than a year.</b> These tools keep only recent sessions, so counting starts at the oldest transcript still on disk.",
+    "<b>List prices, not your bill.</b> Card 02 values the traffic at public per-million API rates, which is not what a subscription charges.",
+    "<b>Cache reads dominate on purpose.</b> Long sessions resend the same context every turn at a fraction of the input rate. It is why the totals reach billions."
+  ];
+  (data.scanner_notes||[]).filter(Boolean).forEach(function(n){
+    items.push("<b>Not everything could be read.</b> "+
+      n.replace(/pip install (\S+)/g,"<code>pip install $1</code>"));
+  });
+  if(H.unpriced_models&&H.unpriced_models.length)
+    items.push("<b>Priced at a fallback rate.</b> No published rate was on file for "+H.unpriced_models.join(", ")+".");
+  var est=(data.providers||[]).filter(function(p){return p.estimated_pricing;}).map(function(p){return p.label;});
+  if(est.length)items.push("<b>Estimated rates.</b> "+est.join(", ")+" is priced from public list rates rather than a first-party table.");
+  items.forEach(function(t,ix){
+    var li=el("li");
+    li.appendChild(el("span","n",("0"+(ix+1)).slice(-2)));
+    var p=el("p");p.innerHTML=t;li.appendChild(p);
+    notes.appendChild(li);
+  });
+
+  document.getElementById("foot").textContent=
+    "Year Wrap / generated "+String(data.generated_at||"").replace("T"," ")+
+    (S.files_scanned?" / "+comma(S.files_scanned)+" session files read":"")+
+    (window.WRAP_SHARED?" / shared by its owner":" / nothing leaves this machine unless you share it");
+
+  /* every chart above was just rebuilt, so let the card on screen fill in */
+  replay();
+}
+
+/* ---------------- loading your own file ---------------- */
+function banner(msg){note(msg,true);}
+function readFile(f){
+  if(!f)return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var obj;
+    try{obj=JSON.parse(String(fr.result));}
+    catch(e){banner("That file could not be read as JSON.");return;}
+    try{render(obj);go(0,false);}
+    catch(e){console.error(e);banner("That JSON did not look like a wrap-data.json file.");}
+  };
+  fr.readAsText(f);
+}
+document.getElementById("pick").addEventListener("change",function(e){readFile(e.target.files[0]);});
+document.getElementById("na-copy").addEventListener("click",function(){
+  copy(this,document.getElementById("na-cmd").textContent);
+});
+document.addEventListener("dragover",function(e){e.preventDefault();document.body.classList.add("dragging");});
+document.addEventListener("dragleave",function(e){if(e.relatedTarget===null)document.body.classList.remove("dragging");});
+document.addEventListener("drop",function(e){
+  e.preventDefault();document.body.classList.remove("dragging");
+  readFile(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]);
+});
+
+function copy(btn,text){
+  var label=btn.textContent;
+  function flash(m){btn.textContent=m;setTimeout(function(){btn.textContent=label;},1500);}
+  if(!navigator.clipboard){flash("copy unavailable");return;}
+  navigator.clipboard.writeText(text).then(function(){flash("copied");},function(){flash("copy blocked");});
+}
+document.getElementById("copycmd").addEventListener("click",function(){
+  copy(this,document.getElementById("cmdtext").textContent);
+});
+document.getElementById("copysum").addEventListener("click",function(){
+  if(!D)return;
+  var T=D.totals,S=D.scope||{},H=D.highlights||{};
+  copy(this,[
+    "Coding Wrap "+(Array.isArray(S.years)?S.years[0]:""),
+    compact(T.total)+" tokens ("+comma(T.total)+")",
+    comma(T.requests)+" requests from "+comma(T.prompts)+" prompts",
+    comma(T.days_active)+" active days, longest streak "+streakLabel(H),
+    pct(T.cache_hit_rate)+" served from cache",
+    usd(D.money.api_equivalent)+" at API list prices vs "+usd(D.money.subscriptions_paid)+" in subscriptions"+
+      (D.money.multiple?" ("+D.money.multiple+"x)":""),
+    (D.models&&D.models[0]?"Top model: "+D.models[0].name:"")
+  ].filter(Boolean).join("\n"));
+});
+
+/* ---------------- sharing ----------------
+   The one path where anything leaves. It is a sheet rather than a one-tap
+   button because publishing a year is a decision: the page stops, says what
+   goes and what does not, shows the literal bytes on request, and sends only
+   after a press. The server rebuilds the payload itself, so nothing here can
+   talk it into sending something the person was not shown. */
+var shEl=document.getElementById("sheet"),scrimEl=document.getElementById("scrim");
+var shBtn=document.getElementById("sharebtn"),shGo=document.getElementById("sh-go");
+var shErr=document.getElementById("sh-err"),shDone=document.getElementById("sh-done");
+var shUrl=document.getElementById("sh-url"),shPrev=document.getElementById("sh-prev");
+var lastShare=null,shOpener=null;
+
+function shOpen(){
+  if(shEl.hidden)shEl.hidden=false;
+  shOpener=document.activeElement;
+  requestAnimationFrame(function(){shEl.classList.add("on");scrimEl.classList.add("on");});
+  document.getElementById("sh-x").focus();
+  loadPreview();
+}
+function shClose(){
+  shEl.classList.remove("on");scrimEl.classList.remove("on");
+  if(shOpener&&shOpener.focus)shOpener.focus();
+}
+function shFail(msg){shErr.textContent=msg||"";shErr.hidden=!msg;}
+
+function loadPreview(){
+  shFail("");
+  fetch("/api/share/preview",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error("no preview"))})
+    .then(function(d){
+      if(!d.ok)throw new Error(d.error||"no preview");
+      var up=document.getElementById("sh-up"),no=document.getElementById("sh-no");
+      up.innerHTML="";no.innerHTML="";
+      (d.summary.goes||[]).forEach(function(t){up.appendChild(el("li",null,t));});
+      (d.summary.stays||[]).forEach(function(t){no.appendChild(el("li",null,t));});
+      var json=JSON.stringify(d.payload,null,1);
+      document.getElementById("sh-json").textContent=json;
+      shPrev.hidden=false;
+      shPrev.innerHTML="<b>"+Math.round(json.length/1024)+" KB</b> to "+
+        String(d.endpoint).replace(/^https?:\/\//,"").split("/")[0]+
+        ". You can take it down afterwards.";
+      /* a wrap already shared from this machine can be revoked again */
+      lastShare=(d.shared&&d.shared.length)?d.shared[d.shared.length-1]:null;
+      if(lastShare)showLink(lastShare.url);
+    })
+    .catch(function(e){shFail("Could not read the preview: "+e.message);});
+}
+
+function showLink(url){
+  shDone.hidden=false;shUrl.textContent=url;shUrl.href=url;
+}
+
+shGo.addEventListener("click",function(){
+  shGo.disabled=true;shGo.textContent="sending";shFail("");
+  fetch("/api/share",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({confirm:true})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.ok)throw new Error(d.error||"the server refused it");
+      lastShare=d;showLink(d.url);
+      shGo.textContent="shared";
+    })
+    .catch(function(e){
+      shFail(e.message);shGo.disabled=false;shGo.textContent="create my link";
+    });
+});
+
+document.getElementById("sh-copy").addEventListener("click",function(){
+  copy(this,shUrl.textContent);
+});
+document.getElementById("sh-del").addEventListener("click",function(){
+  if(!lastShare)return;
+  var btn=this;btn.textContent="taking it down";
+  fetch("/api/share/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:lastShare.id})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.ok)throw new Error(d.error||"could not take it down");
+      shDone.hidden=true;lastShare=null;btn.textContent="take it down";
+      shGo.disabled=false;shGo.textContent="create my link";
+      shFail("");
+    })
+    .catch(function(e){btn.textContent="take it down";shFail(e.message);});
+});
+
+shBtn.addEventListener("click",shOpen);
+document.getElementById("sh-x").addEventListener("click",shClose);
+document.getElementById("sh-cancel").addEventListener("click",shClose);
+scrimEl.addEventListener("click",shClose);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&shEl.classList.contains("on"))shClose();
+});
+
+/* ---------------- running the scan from the page ----------------
+   The server exposes /api/scan and /api/progress. When they are missing
+   (a static copy of this page), the panel falls back to loading a file. */
+var API=null,poller=null;
+var runEl=document.getElementById("run");
+var idleEl=document.getElementById("runidle"),progEl=document.getElementById("runprog");
+var yearSel=document.getElementById("r-year"),subsEl=document.getElementById("r-subs");
+var redactEl=document.getElementById("r-redact"),goBtn=document.getElementById("r-go");
+var barEl=document.getElementById("r-bar"),fillEl=document.getElementById("r-fill");
+var msgEl=document.getElementById("r-msg"),noteEl=document.getElementById("r-note");
+
+function note(text,bad){
+  noteEl.textContent=text||"";
+  noteEl.className="runnote"+(bad?" bad":"");
+}
+
+function probe(){
+  /* A shared wrap is somebody else's year on a server: it is already here, so
+     there is nothing to scan and nothing to share, and the controls for both
+     would only be buttons that cannot work. */
+  if(window.WRAP_SHARED){
+    /* Second person is wrong here: "your year" and "press run" are addressed
+       to somebody who ran it, and the reader of a shared link did neither. */
+    document.querySelector(".h1").innerHTML=
+      "a year in tokens,<i>counted on one machine.</i>";
+    document.getElementById("pb-lead").textContent="";
+    document.querySelector(".pitchbody").innerHTML=
+      "somebody else's year, counted from the session files their coding tools "+
+      "keep on their own computer, and shared by them on purpose. "+
+      "<b>yours is already on your machine</b>, waiting to be counted.";
+    var mine=el("p","runnote");
+    mine.innerHTML='<a href="https://github.com/creation22/year-wrap" '+
+      'target="_blank" rel="noopener">run your own wrap</a>';
+    runEl.parentNode.insertBefore(mine,runEl);
+    render(window.WRAP_DATA);
+    runEl.hidden=true;
+    return;
+  }
+  fetch("/api/status",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error("no api"))})
+    .then(function(st){API=st;setupRun(st);if(st.scanning)watch();})
+    .catch(function(){API=false;setupRun(null);});
+}
+
+var noApiEl=document.getElementById("noapi");
+var optsEl=document.getElementById("r-opts");
+
+function setupRun(st){
+  runEl.hidden=false;
+  if(!st){
+    /* Opened off the disk: there is no server to scan with. Say how to start
+       one rather than asking for a file, which is not what anybody came for. */
+    idleEl.hidden=true;optsEl.hidden=true;noApiEl.hidden=false;note("");
+    /* Name the file they can really double-click: a Windows reader told to
+       find run.sh, or a mac reader told run.cmd, is told nothing at all. */
+    var win=/win/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||
+      navigator.platform||"");
+    document.getElementById("na-file").textContent=win?"run.cmd":"run.sh";
+    /* there is no run to press in this state, so stop saying there is */
+    document.getElementById("pb-lead").textContent="";
+    if(window.WRAP_DATA&&window.WRAP_DATA.totals){
+      var show=document.getElementById("na-show");
+      show.hidden=false;
+      show.addEventListener("click",function(){render(window.WRAP_DATA);go(0,false);});
+    }
+    return;
+  }
+  noApiEl.hidden=true;idleEl.hidden=false;optsEl.hidden=false;
+  /* The button appears only where a scan exists to share and a server was
+     configured to take it, so it is never a dead control. */
+  shBtn.hidden=!(st.can_share&&st.has_data);
+  yearSel.innerHTML="";
+  (st.years||[]).forEach(function(y){
+    var o=el("option",null,String(y));o.value=String(y);yearSel.appendChild(o);
+  });
+  var all=el("option",null,"everything");all.value="all";yearSel.appendChild(all);
+
+  subsEl.innerHTML="";
+  (st.providers||[]).forEach(function(p){
+    var lab=el("label");
+    lab.setAttribute("for","sub-"+p.id);
+    lab.appendChild(document.createTextNode(p.label+" $"));
+    var inp=el("input");
+    inp.type="number";inp.min="0";inp.step="1";inp.id="sub-"+p.id;
+    inp.value=String(p.default_sub);
+    inp.dataset.pid=p.id;
+    lab.appendChild(inp);
+    var per=el("span",null,"/mo");
+    per.style.cssText="font-size:12px";
+    lab.appendChild(per);
+    subsEl.appendChild(lab);
+  });
+  note(st.has_data
+    ? "Last scanned "+String(st.generated_at||"").replace("T"," ")+". Run it again to fill the deck in."
+    : "This reads the session files on this machine and uploads nothing.");
+
+  /* Nothing has ever been counted here, so there is no decision to make:
+     start. A scan that has already run is left alone, because repeating it on
+     every page load would be a minute of work nobody asked for. */
+  if(!st.has_data&&!st.scanning)startScan();
+}
+
+function startScan(){
+  var subs={};
+  [].forEach.call(subsEl.querySelectorAll("input"),function(i){subs[i.dataset.pid]=+i.value||0;});
+  goBtn.disabled=true;
+  fetch("/api/scan",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({year:yearSel.value,redact:redactEl.checked,subs:subs})
+  }).then(function(r){return r.json();})
+    .then(function(res){
+      if(!res.ok){goBtn.disabled=false;note(res.error||"The scan could not start.",true);return;}
+      watch();
+    })
+    .catch(function(){goBtn.disabled=false;note("Could not reach the local server.",true);});
+}
+
+function watch(){
+  idleEl.hidden=true;progEl.hidden=false;goBtn.disabled=true;
+  note("");
+  if(poller)clearTimeout(poller);
+  tick();
+}
+function tick(){
+  fetch("/api/progress",{cache:"no-store"}).then(function(r){return r.json();}).then(function(p){
+    if(p.state==="running"){
+      var known=p.total>0;
+      barEl.className="pbar"+(known?"":" idle");
+      fillEl.style.width=known?Math.min(100,p.done/p.total*100)+"%":"";
+      msgEl.textContent=p.phase==="building"
+        ? "adding it up"
+        : (known?p.phase+"  "+comma(p.done)+" / "+comma(p.total)+" files":"reading "+p.phase);
+      poller=setTimeout(tick,400);
+      return;
+    }
+    if(p.state==="error"){
+      stopWatching();
+      note(p.error||"The scan failed.",true);
+      return;
+    }
+    if(p.state==="done"){
+      barEl.className="pbar";fillEl.style.width="100%";
+      msgEl.textContent="done";
+      loadData(false);
+      return;
+    }
+    stopWatching();
+  }).catch(function(){
+    stopWatching();
+    note("Lost contact with the local server.",true);
+  });
+}
+function stopWatching(){
+  if(poller)clearTimeout(poller);
+  poller=null;
+  idleEl.hidden=false;progEl.hidden=true;goBtn.disabled=false;
+}
+
+function loadData(quiet){
+  fetch("/api/data",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error("no data"));})
+    .then(function(data){
+      render(data);
+      stopWatching();
+      go(0,false);
+      note("Scanned "+String(data.generated_at||"").replace("T"," ")+
+           " from "+comma((data.scope||{}).files_scanned||0)+" session files. Nothing was uploaded.");
+    })
+    .catch(function(){
+      stopWatching();
+      if(!quiet)note("The scan finished but the result could not be read.",true);
+    });
+}
+goBtn.addEventListener("click",startScan);
+
+/* ---------------- boot ---------------- */
+render(blank());
+mark(0);
+if(location.hash)go(fromHash(),false);
+probe();
+})();
+</script>
+</body>
+</html>
