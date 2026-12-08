@@ -34,6 +34,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(HERE, "app")
 STORE = os.path.join(HERE, "wraps")
 MAX_BODY = 512 * 1024          # a wrap is ~25 KB; this is room, not an invitation
 ID = re.compile(r"^[0-9a-hjkmnp-tv-z]{6,24}$")   # no vowels, no lookalikes
@@ -88,7 +89,7 @@ def load(wrap_id):
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
-        super().__init__(*a, directory=HERE, **kw)
+        super().__init__(*a, directory=APP, **kw)
 
     def log_message(self, fmt, *args):
         # The default logs the full path of every request. A wrap id in a
@@ -125,7 +126,7 @@ class Handler(SimpleHTTPRequestHandler):
             record = load(path[3:].strip("/"))
             if not record:
                 return self.send_error(404, "No such wrap")
-            with open(os.path.join(HERE, "index.html"), encoding="utf-8") as fh:
+            with open(os.path.join(APP, "index.html"), encoding="utf-8") as fh:
                 page = fh.read()
             # The deck renders from window.WRAP_DATA. Handing it the payload
             # and a shared flag is the whole of it: one page, two modes, so a

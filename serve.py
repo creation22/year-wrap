@@ -42,6 +42,7 @@ import share as sharer
 import wrap as scanner
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(HERE, "app")        # the page lives here, not beside run.cmd
 DATA = os.path.join(HERE, "wrap-data.json")
 MAX_BODY = 64 * 1024
 
@@ -120,7 +121,7 @@ def do_scan(years, redact, subs):
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
-        super().__init__(*a, directory=HERE, **kw)
+        super().__init__(*a, directory=APP, **kw)
 
     def log_message(self, fmt, *args):
         if "/api/progress" not in (self.path or ""):
@@ -177,10 +178,14 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(json.load(fh))
         if self.path.startswith("/api/"):
             return self.send_json({"ok": False, "error": "unknown endpoint"}, 404)
-        if self.path.startswith("/wrap-data.js") and not os.path.exists(DATA):
+        # Exact path only: startswith would also catch /wrap-data.json and
+        # answer it with the JavaScript file.
+        if self.path.split("?")[0] == "/wrap-data.js":
+            js = os.path.splitext(DATA)[0] + ".js"
             # A fresh clone has no scan yet; answer with a stub so the page
             # loads its example year instead of logging a 404.
-            body = b"/* no scan yet: press 'run the scan' on the first card */\n"
+            body = (open(js, "rb").read() if os.path.exists(js)
+                    else b"/* no scan yet: press 'run the scan' on the first card */\n")
             self.send_response(200)
             self.send_header("Content-Type", "application/javascript")
             self.send_header("Content-Length", str(len(body)))

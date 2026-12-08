@@ -3,7 +3,7 @@
 Your year in tokens, counted from the AI coding sessions already on your machine.
 
 `wrap.py` reads local session history, adds up every request, and writes
-`wrap-data.json`. `index.html` renders it as a wrapped-style page: totals, what
+`wrap-data.json`. `app/index.html` renders it as a wrapped-style page: totals, what
 the same traffic would have cost at API list prices, month bars, an hour-of-day
 clock, a day calendar with streaks, models, projects and tools.
 
@@ -54,16 +54,16 @@ before it starts, and the deck says so on its first card and in the method
 notes, because a total that quietly leaves out a whole tool looks confident and
 is wrong. Claude Code and OpenCode need no dependency at all.
 
-### Opened straight off the disk
+### Why the page lives in app/
 
-`index.html` double-clicked from the folder has no scanner behind it: a page
-opened that way is not allowed to start anything on your computer. The cover
-says so and points at the launcher to double-click instead, offering the last
-scan if `wrap-data.js` is still beside it.
+A page opened straight off the disk is not allowed to start anything on your
+computer, so it cannot scan. An `index.html` sitting next to `run.cmd` is
+therefore a trap: it is the file people reach for, and the one file that
+cannot work. No wording fixes a front door that opens onto nothing, so the
+page lives in `app/` and `run.cmd` is the only thing in the folder to click.
 
-No page can start the server for you. That boundary is the browser's, not a
-missing feature here, which is why the launcher exists: it is the one action
-that does everything.
+The server serves `app/` and nothing above it, so the scanner, your scan and
+the rest of the source are not reachable over HTTP either.
 
 ### Or from the terminal
 
@@ -75,7 +75,7 @@ python wrap.py --all           # everything on disk
 
 Both paths call the same `wrap.run()`, so the page and the CLI cannot drift
 apart. The scanner writes `wrap-data.json` (for keeping or sharing) and
-`wrap-data.js` (the same payload as a script, so `index.html` also works opened
+`wrap-data.js` (the same payload as a script, so `app/index.html` also works opened
 straight off the disk, where browsers block `fetch` on `file://`).
 
 ## Sharing
@@ -234,7 +234,7 @@ their final value.
 
 ## Sharing it
 
-`index.html` is self-contained apart from its data. Opened without
+`app/index.html` is self-contained apart from its data. Opened without
 `wrap-data.js` it shows a clearly labelled example year and a control to load
 any `wrap-data.json`, so the page can be published without carrying your
 numbers with it. Use `--redact` first if project names are sensitive.
