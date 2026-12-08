@@ -31,5 +31,14 @@
     "usage",
     "cli"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/creation22/year-wrap.git"
+  },
+  "homepage": "https://github.com/creation22/year-wrap#readme",
+  "bugs": {
+    "url": "https://github.com/creation22/year-wrap/issues"
+  },
+  "author": "creation22"
 }
