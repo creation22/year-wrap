@@ -59,6 +59,7 @@ into typed values and never reach a shell or a path.
 | `--sub ID=USD` | Monthly subscription price, e.g. `--sub claude=200 --sub codex=20`. |
 | `--claude-root PATH` | Claude Code home. Default `~/.claude`. |
 | `--codex-root PATH` | Codex home. Default `~/.codex`. |
+| `--opencode-root PATH` | OpenCode data dir. Default `~/.local/share/opencode`. |
 | `--out PATH` | Where to write the JSON. Default beside the script. |
 | `-q` | No progress output. |
 
@@ -71,15 +72,24 @@ Without it the scan still runs and skips Codex.
 |---|---|---|
 | Claude Code | `~/.claude/projects/**/*.jsonl` | `message.usage` on each assistant line |
 | Codex | `~/.codex/**/rollout-*.jsonl.zst` | `token_usage_record` payloads |
+| OpenCode | `~/.local/share/opencode/opencode.db` | `tokens` and `cost` on each assistant message |
 
-Both record real per-request counts, so the totals are measured rather than
+All three record real per-request counts, so the totals are measured rather than
 estimated. Requests are de-duplicated on `requestId` / `response_id`, which
 matters because retries and resumed sessions write the same request twice.
+OpenCode is the one source that also records what each request actually cost, so
+its money figure is that number rather than a list-price valuation; the database
+is opened read-only.
 
-Other assistants were checked and do not keep usable counts locally: Copilot CLI
-logs carry no token fields, aider stores only analytics and a price cache, and
-Antigravity's session folders are empty. Add a provider by writing one `scan_*`
-function that calls `wrap.record(...)`.
+**What is not counted, and why.** Only a tool that records its own token counts
+can be counted. These were checked and keep none: Copilot CLI (logs carry no
+token fields), aider (analytics and a price cache only), Cline (its `sessions.db`
+has no token columns), Antigravity (empty session folders), Gemini CLI and
+`cursor-agent` (logs only). Work done in those tools is missing from the totals
+rather than counted as zero. Anything reached through OpenCode, including Grok,
+GLM and the other open-weight models, is counted via OpenCode. Add a source by
+writing one `scan_*` function that calls `wrap.record(...)` and listing it in
+`PROVIDERS`.
 
 ## Reading the output
 
@@ -97,6 +107,24 @@ notes, so an unpriced model never disappears silently.
 **The window is usually shorter than a year.** These tools keep only recent
 session files, so the count starts at the oldest transcript still on disk. The
 calendar draws days outside that window as outlines rather than quiet days.
+
+## The Surplus card
+
+Card 08 reprices the same year through [Surplus
+Intelligence](https://www.surplusintelligence.ai), a marketplace where sellers
+resell bulk and leftover provider quota. It is the same model served cheaper, not
+a cheaper model, so the comparison is like for like.
+
+Surplus publishes one headline discount per provider rather than a per-model rate
+card, so `SURPLUS_DISCOUNT` in `wrap.py` holds a factor per provider and
+`SURPLUS_REALIZED` (its site-wide trailing-7-day figure) covers a provider with
+no published number of its own. Those are live market rates read on a date
+recorded in `SURPLUS_SOURCE`; re-read them before quoting the result.
+
+The card deliberately reports two comparisons, because they can disagree. The
+saving against API list price is large. The saving against what you actually paid
+can be negative: a heavy flat-rate subscription can still beat a discounted
+per-token rate, and the card says so when it does.
 
 ## Sharing it
 

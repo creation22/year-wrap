@@ -63,14 +63,46 @@ PRICES = {
     "gpt-5-codex":        (1.25, 10.00, 0.125, 1.25),
     "gpt-5":              (1.25, 10.00, 0.125, 1.25),
     "codex-mini":         (0.25, 2.00, 0.025, 0.25),
+    # Open-weight models served through OpenCode. Rates are OpenRouter list,
+    # but OpenCode reports the real per-request cost, so these are only a
+    # fallback for a request that arrives without one.
+    "glm-5.3":            (1.40, 4.40, 0.14, 1.75),
+    "glm-5.2":            (1.10, 4.10, 0.11, 1.38),
+    "glm-4.7":            (0.60, 1.75, 0.06, 0.75),
+    "qwen-3.8-flash":     (0.15, 0.47, 0.02, 0.19),
 }
 FALLBACK_PRICE = (2.00, 10.00, 0.20, 2.50)
 ESTIMATED_VENDORS = {"codex"}
 
+# OpenCode records what each request actually cost, so its money figure is
+# measured rather than valued at a list rate. Named here so the page can say so.
+REPORTED_COST_PROVIDERS = {"opencode"}
+
 PROVIDERS = {
     "claude": {"label": "Claude Code", "vendor": "Anthropic", "default_sub": 100.0},
     "codex": {"label": "Codex", "vendor": "OpenAI", "default_sub": 20.0},
+    "opencode": {"label": "OpenCode", "vendor": "Mixed", "default_sub": 0.0},
 }
+
+# --------------------------------------------------------------------------
+# Surplus Intelligence: a marketplace where sellers resell bulk and leftover
+# provider quota, so the SAME model is served at a discount off the provider's
+# own rate. It publishes a headline discount per provider, not a per-model
+# $/1M table, so a per-provider factor is the most precise thing available.
+#
+# Read from the surplusintelligence.ai home page on 2026-12-08. These are live
+# market figures and they move; re-read them before quoting the result.
+# --------------------------------------------------------------------------
+SURPLUS_DISCOUNT = {
+    "Anthropic": 0.790,
+    "OpenAI": 0.970,
+    "Google": 0.996,
+    "xAI": 0.991,
+}
+# Site-wide realized saving over the trailing 7 days. Used for a provider with
+# no published figure of its own, such as OpenCode's mixed open-weight sellers.
+SURPLUS_REALIZED = 0.807
+SURPLUS_SOURCE = "surplusintelligence.ai, read 2026-12-08"
 
 
 def price_for(model: str):
@@ -170,13 +202,16 @@ class Wrap:
         return when.year in self.years
 
     def record(self, provider, when, model, inp, out, cread, cwrite, think,
-               project=None, session=None, session_label=None):
+               project=None, session=None, session_label=None, cost=None):
         if not self.in_scope(when):
             self.skipped_years[when.year] += 1
             return
         if model and model.startswith("<"):
             return  # <synthetic>: locally generated, never billed
-        cost, guessed = cost_of(model, inp, out, cread, cwrite)
+        if cost is None:
+            cost, guessed = cost_of(model, inp, out, cread, cwrite)
+        else:
+            guessed = False  # the tool reported what it actually cost
         if guessed and model:
             self.guessed_models.add(model)
         tot = inp + out + cread + cwrite
@@ -394,6 +429,80 @@ def scan_codex(wrap, root, progress=None):
 # --------------------------------------------------------------------------
 # Derived stats
 # --------------------------------------------------------------------------
+def scan_opencode(wrap, root, progress=None):
+    """OpenCode keeps one SQLite database. Every assistant message carries a
+    tokens object and the cost the provider actually charged."""
+    db = os.path.join(root, "opencode.db")
+    if not os.path.exists(db):
+        return
+    import sqlite3
+
+    uri = "file:" + db.replace(os.sep, "/") + "?mode=ro"
+    try:
+        con = sqlite3.connect(uri, uri=True)
+    except sqlite3.Error as exc:
+        wrap.notes.append("Could not read the OpenCode database (%s)." % exc)
+        return
+
+    try:
+        cur = con.cursor()
+        where = {}
+        for sid, directory, title in cur.execute(
+            "select id, directory, title from session"
+        ):
+            where[sid] = (directory, title)
+
+        rows = cur.execute(
+            "select id, session_id, data from message order by time_created"
+        ).fetchall()
+        total = len(rows)
+        for i, (mid, sid, raw) in enumerate(rows):
+            if progress and i % 400 == 0:
+                progress("opencode", i, total)
+            try:
+                o = json.loads(raw)
+            except (ValueError, TypeError):
+                continue
+
+            if o.get("role") == "user":
+                wrap.prompts += 1
+                continue
+            if o.get("role") != "assistant":
+                continue
+
+            tk = o.get("tokens") or {}
+            cache = tk.get("cache") or {}
+            inp = int(tk.get("input") or 0)
+            out = int(tk.get("output") or 0)
+            cread = int(cache.get("read") or 0)
+            cwrite = int(cache.get("write") or 0)
+            think = int(tk.get("reasoning") or 0)
+            if inp + out + cread + cwrite <= 0:
+                continue
+
+            when = o.get("time") or {}
+            ms = when.get("created") or when.get("completed")
+            if not ms:
+                continue
+            # aware, like parse_ts, so every scanner's stamps compare
+            stamp = dt.datetime.fromtimestamp(ms / 1000.0, dt.timezone.utc).astimezone()
+
+            # cost is what OpenCode recorded for the request; 0.0 is a real
+            # answer for a free model, so only a missing key falls back.
+            reported = o.get("cost")
+            cost = float(reported) if isinstance(reported, (int, float)) else None
+
+            directory, title = where.get(sid, (None, None))
+            wrap.record(
+                "opencode", stamp, o.get("modelID"), inp, out, cread, cwrite, think,
+                project=directory, session=sid, session_label=title, cost=cost,
+            )
+        if progress:
+            progress("opencode", total, total)
+    finally:
+        con.close()
+
+
 def streaks(days):
     if not days:
         return {"longest": 0, "start": None, "end": None}
@@ -430,12 +539,26 @@ def build(wrap, subs, years):
     # provider rollup with subscription comparison
     prov = []
     sub_total = 0.0
+    surplus_rows = []
     for pid, b in sorted(wrap.by_provider.items(), key=lambda kv: kv[1].total, reverse=True):
         meta = PROVIDERS.get(pid, {"label": pid, "vendor": pid})
         months = len(wrap.provider_months.get(pid, ()))
         monthly = subs.get(pid, meta.get("default_sub", 0.0))
         paid = monthly * months
         sub_total += paid
+        vendor = meta.get("vendor", pid)
+        cut = SURPLUS_DISCOUNT.get(vendor, SURPLUS_REALIZED)
+        surplus_rows.append({
+            "id": pid,
+            "label": meta["label"],
+            "vendor": vendor,
+            "published": vendor in SURPLUS_DISCOUNT,
+            "discount": cut,
+            "tokens": b.total,
+            "list": round(b.cost, 2),
+            "surplus": round(b.cost * (1 - cut), 2),
+            "saved": round(b.cost * cut, 2),
+        })
         prov.append({
             "id": pid,
             "label": meta["label"],
@@ -455,6 +578,25 @@ def build(wrap, subs, years):
     sess = []
     for (pid, sid), tok in wrap.session_tokens.most_common(5):
         sess.append({"provider": pid, "id": sid[:8], "tokens": tok})
+
+    surplus_cost = sum(r["surplus"] for r in surplus_rows)
+    surplus = {
+        "rows": sorted(surplus_rows, key=lambda r: r["saved"], reverse=True),
+        "list_total": round(t.cost, 2),
+        "surplus_total": round(surplus_cost, 2),
+        "saved": round(t.cost - surplus_cost, 2),
+        "share": round(1 - surplus_cost / t.cost, 4) if t.cost else 0,
+        "subscriptions_paid": round(sub_total, 2),
+        # Positive when Surplus would have beaten what was actually paid.
+        "vs_subscriptions": round(sub_total - surplus_cost, 2),
+        "source": SURPLUS_SOURCE,
+        "realized": SURPLUS_REALIZED,
+        "note": (
+            "Surplus publishes one headline discount per provider, not a per-model "
+            "rate card, so the provider figure is applied to the whole leg. It "
+            "prices no cache read separately, and states no fee on top."
+        ),
+    }
 
     cached = t.cread
     naive = t.inp + t.cread + t.cwrite  # what input would have cost uncached
@@ -484,6 +626,7 @@ def build(wrap, subs, years):
             "multiple": round(t.cost / sub_total, 2) if sub_total else None,
             "note": "API list-price value of the same traffic. Non-Anthropic rates are public list estimates.",
         },
+        "surplus": surplus,
         "providers": prov,
         "models": top(wrap.by_model, 12),
         "months": [{"name": m, **wrap.by_month[m].as_dict()} for m in sorted(wrap.by_month)],
@@ -508,7 +651,8 @@ def build(wrap, subs, years):
 
 
 # --------------------------------------------------------------------------
-def run(years=None, redact=False, subs=None, claude_root=None, codex_root=None, progress=None):
+def run(years=None, redact=False, subs=None, claude_root=None, codex_root=None,
+        opencode_root=None, progress=None):
     """Scan local history and return the wrap payload.
 
     years:   set of years to include, or None for everything on disk.
@@ -518,6 +662,7 @@ def run(years=None, redact=False, subs=None, claude_root=None, codex_root=None, 
     """
     claude_root = claude_root or os.path.expanduser("~/.claude")
     codex_root = codex_root or os.path.expanduser("~/.codex")
+    opencode_root = opencode_root or os.path.expanduser("~/.local/share/opencode")
     wrap = Wrap(years, redact)
     if os.path.isdir(claude_root):
         scan_claude(wrap, claude_root, progress)
@@ -525,6 +670,8 @@ def run(years=None, redact=False, subs=None, claude_root=None, codex_root=None, 
         wrap.notes.append("No Claude Code history found at " + claude_root)
     if os.path.isdir(codex_root):
         scan_codex(wrap, codex_root, progress)
+    if os.path.isdir(opencode_root):
+        scan_opencode(wrap, opencode_root, progress)
     if progress:
         progress("building", 1, 1)
     return build(wrap, subs or {}, years)
@@ -558,6 +705,7 @@ def main():
                     help="monthly subscription price, e.g. --sub claude=100")
     ap.add_argument("--claude-root", default=os.path.expanduser("~/.claude"))
     ap.add_argument("--codex-root", default=os.path.expanduser("~/.codex"))
+    ap.add_argument("--opencode-root", default=os.path.expanduser("~/.local/share/opencode"))
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "wrap-data.json"))
     ap.add_argument("-q", "--quiet", action="store_true")
     args = ap.parse_args()
@@ -586,7 +734,9 @@ def main():
             last[0] = (phase, done // 50)
             print(f"  {phase:7} {done}/{total} files", file=sys.stderr)
 
-    data = run(years, args.redact, subs, args.claude_root, args.codex_root, progress)
+    data = run(years, args.redact, subs, claude_root=args.claude_root,
+               codex_root=args.codex_root, opencode_root=args.opencode_root,
+               progress=progress)
     write(data, args.out)
 
     t = data["totals"]

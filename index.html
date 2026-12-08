@@ -182,7 +182,7 @@ tbody tr:last-child td{border-bottom:0}
 
 /* ---------- numbered notes ---------- */
 .steps{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin:0;padding:0;list-style:none}
-.steps li{background:var(--card);padding:11px 16px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.steps li{background:var(--card);padding:9px 16px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
 .steps .n{font-family:var(--serif);font-size:19px;line-height:1.1;color:var(--blue)}
 .steps p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.45}
 .steps b{color:var(--ink);font-weight:500}
@@ -194,6 +194,9 @@ tbody tr:last-child td{border-bottom:0}
 .btn{font-family:var(--sans);font-weight:500;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 16px;cursor:pointer}
 .btn:hover{border-color:var(--blue);color:var(--blue)}
 .btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.verdict{font-size:15px;line-height:1.5;color:var(--ink);margin:18px 0 0;
+  padding-top:15px;border-top:1px solid var(--line);max-width:74ch}
+.verdict b{font-weight:620}
 .foot{margin-top:18px;color:var(--mute);font-size:12.5px}
 
 /* ---------- dots ---------- */
@@ -222,7 +225,7 @@ tbody tr:last-child td{border-bottom:0}
 body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
 
 .emptybox{
-  display:grid;place-items:center;min-height:52px;height:100%;
+  display:grid;place-items:center;min-height:52px;height:100%;background:var(--card);
   border:1px dashed var(--line);color:var(--mute);font-size:13px;text-align:center;padding:14px
 }
 
@@ -441,9 +444,24 @@ body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
     </div>
   </section>
 
-  <section class="card" data-slug="method" aria-label="How this was counted">
+  <section class="card" data-slug="surplus" aria-label="Through Surplus Intelligence">
     <div class="sheet">
       <div class="chead"><span class="n">08</span><div>
+        <h2>Through <i>Surplus Intelligence.</i></h2>
+        <p class="lede" id="l-surp"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="money" id="m-surp"></div>
+        <div class="hbars" id="m-surprov"></div>
+        <p class="verdict" id="surp-verdict"></p>
+        <p class="foot" id="surp-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="method" aria-label="How this was counted">
+    <div class="sheet">
+      <div class="chead"><span class="n">09</span><div>
         <h2>How this was <i>counted.</i></h2>
         <p class="lede">Every number in this deck comes from session files already on your machine. Nothing is uploaded, and the page reads one JSON file the command writes beside it.</p>
       </div></div>
@@ -636,6 +654,8 @@ function blank(){
             total:null,requests:null,cost:null,prompts:null,sessions:null,
             days_active:null,projects:null,branches:null,tool_calls:null,cache_hit_rate:null},
     money:{api_equivalent:null,subscriptions_paid:null,multiple:null},
+    surplus:{rows:[],list_total:null,surplus_total:null,saved:null,share:null,
+             subscriptions_paid:null,vs_subscriptions:null,source:null,note:null},
     providers:[],models:[],months:[],days:[],hours:[],weekdays:[],projects:[],tools:[],
     highlights:{busiest_day:null,peak_hour:null,peak_weekday:null,night_share:null,
                 weekend_share:null,thinking_share:null,biggest_request:null,
@@ -963,14 +983,60 @@ function render(data){
     return {label:t.name,value:t.count};
   }),function(it){return comma(it.value)+" calls";});
 
-  /* 08 */
+  /* 08: Surplus resells the SAME models out of bulk and leftover provider
+     quota, so this is a discount on the identical traffic, not a cheaper
+     model. It publishes one headline rate per provider, which is why the
+     saving is computed per provider rather than per model. */
+  var SI=data.surplus||{};
+  document.getElementById("l-surp").innerHTML=blank
+    ? "Surplus Intelligence resells the same models out of bulk and leftover provider quota. This card reprices your year at its rates."
+    : "The same requests, the same models, bought from resold quota instead of at the counter. The year would have cleared at <b>"+
+      usd(SI.surplus_total)+"</b> rather than <b>"+usd(SI.list_total)+"</b>, a saving of <b>"+usd(SI.saved)+"</b>.";
+
+  var sc=document.getElementById("m-surp");sc.innerHTML="";
+  [[usd(SI.list_total),"at API list prices",false],
+   [usd(SI.surplus_total),"through Surplus",false],
+   [(none(SI.share)?ph()+"%":pct(SI.share)),"cut off the bill",true]
+  ].forEach(function(c){
+    var d=el("div","mcell"+(c[2]?" lit":""));
+    d.appendChild(el("span","v",c[0]));
+    d.appendChild(el("div","k",c[1]));
+    sc.appendChild(d);
+  });
+
+  hbars(document.getElementById("m-surprov"),(SI.rows||[]).map(function(r){
+    return {label:r.label,
+      sub:r.vendor+", "+pct(r.discount)+" off"+(r.published?"":", site average"),
+      value:r.saved,
+      tip:usd(r.list)+" becomes "+usd(r.surplus)};
+  }),function(it){return usd(it.value)+" saved";});
+
+  /* The honest comparison is against what was actually paid, not against list
+     price, and at a heavy-subscription year it can go the other way. */
+  var vs=SI.vs_subscriptions;
+  var verdict=document.getElementById("surp-verdict");
+  verdict.innerHTML=blank
+    ? ""
+    : none(vs)?"":(vs>0
+      ? "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid, Surplus still comes in <b>"+
+        usd(vs)+"</b> under."
+      : "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid in subscriptions, Surplus would have cost <b>"+
+        usd(-vs)+"</b> more. The discount is real; at this volume the flat subscription is simply the better deal.");
+  verdict.hidden=!verdict.innerHTML;
+
+  document.getElementById("surp-note").textContent=blank
+    ? "Discount rates are the headline figure Surplus publishes per provider."
+    : (SI.note||"")+" Rates from "+(SI.source||"the Surplus site")+", and they move with the market.";
+
+  /* 09 */
   document.getElementById("cmdtext").textContent="python wrap.py --year "+(year||new Date().getFullYear());
   var notes=document.getElementById("notes");notes.innerHTML="";
   var items=[
-    "<b>Where the numbers come from.</b> Claude Code writes one JSON line per request under its projects folder, and Codex writes a token usage record into each compressed session rollout. The command reads both, drops duplicate request ids, and adds them up.",
-    "<b>The window is shorter than a year.</b> Both tools keep only recent session files, so counting starts at the oldest transcript still on disk rather than on January 1.",
-    "<b>List prices, not your bill.</b> Card 02 values the traffic at public per-million API rates. It is what the same tokens would have cost through an API, which is not what a subscription charges.",
-    "<b>Cache reads dominate on purpose.</b> Long agent sessions resend the same context every turn, billed at a fraction of the input rate. Counting it is honest, and it is why the totals reach billions."
+    "<b>Where the numbers come from.</b> Claude Code writes a usage line per request, Codex a token record per session rollout, OpenCode a token count and real cost per message. All three are read, duplicate request ids dropped, then summed.",
+    "<b>What it cannot see.</b> Only a tool that records its own counts can be counted. Copilot CLI, aider, Cline and Antigravity keep none, so work done there is missing rather than zero.",
+    "<b>The window is shorter than a year.</b> These tools keep only recent sessions, so counting starts at the oldest transcript still on disk.",
+    "<b>List prices, not your bill.</b> Card 02 values the traffic at public per-million API rates, which is not what a subscription charges.",
+    "<b>Cache reads dominate on purpose.</b> Long sessions resend the same context every turn at a fraction of the input rate. It is why the totals reach billions."
   ];
   if(H.unpriced_models&&H.unpriced_models.length)
     items.push("<b>Priced at a fallback rate.</b> No published rate was on file for "+H.unpriced_models.join(", ")+".");
