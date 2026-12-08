@@ -29,15 +29,41 @@ re-counting every session file on every page load is a minute of work nobody
 asked for. To count again, or to count a different year, use **run the scan** on
 the cover: pick a year and set what each subscription costs you per month first.
 
+The launcher finds Python itself. It prefers the `py` launcher, and it will
+not accept the Microsoft Store stub that `python` can resolve to on Windows,
+because that opens the Store instead of running anything.
+
+If the port is busy it moves to the next free one. If Year Wrap is already
+running it opens that page instead of starting a rival copy, so double-clicking
+the launcher twice is harmless.
+
 The server binds to localhost only, reads local session files, and makes no
 network calls of its own.
 
+### One optional package
+
+Codex stores its sessions zstd-compressed, and nothing in the standard library
+reads that format:
+
+```bash
+pip install zstandard
+```
+
+Without it Codex is skipped. It is skipped **loudly**: the launcher says so
+before it starts, and the deck says so on its first card and in the method
+notes, because a total that quietly leaves out a whole tool looks confident and
+is wrong. Claude Code and OpenCode need no dependency at all.
+
 ### Opened straight off the disk
 
-`index.html` double-clicked from the folder has no scanner behind it, because
-`file://` pages cannot reach a local server. The cover says so, shows the
-command to start one, and offers the last scan if `wrap-data.js` is still next
-to it. Start the server and the page scans for itself.
+`index.html` double-clicked from the folder has no scanner behind it: a page
+opened that way is not allowed to start anything on your computer. The cover
+says so and points at the launcher to double-click instead, offering the last
+scan if `wrap-data.js` is still beside it.
+
+No page can start the server for you. That boundary is the browser's, not a
+missing feature here, which is why the launcher exists: it is the one action
+that does everything.
 
 ### Or from the terminal
 

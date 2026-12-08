@@ -1,0 +1,4 @@
+# Optional. Codex stores its sessions zstd-compressed and nothing in the
+# standard library reads that, so without this package Codex is skipped and
+# the page says so. Everything else needs no dependency at all.
+zstandard>=0.21

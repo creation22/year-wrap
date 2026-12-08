@@ -25,6 +25,8 @@ import json
 import os
 import threading
 import traceback
+import urllib.error
+import urllib.request
 import webbrowser
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -167,7 +169,33 @@ class Handler(SimpleHTTPRequestHandler):
 
 class Server(ThreadingMixIn, HTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    # Windows reads SO_REUSEADDR as permission to share a live port rather
+    # than as TIME_WAIT cleanup, so a second copy would bind alongside the
+    # first and serve nothing. Taking a held port has to fail there.
+    allow_reuse_address = os.name != "nt"
+
+
+def ours(host, port):
+    """Is a Year Wrap server already answering here?"""
+    try:
+        with urllib.request.urlopen(
+            "http://%s:%d/api/status" % (host, port), timeout=1.5
+        ) as r:
+            return "has_data" in json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return False
+
+
+def bind(host, port):
+    """The port asked for, or the next one free. Something else holding 8787
+    is not a reason to show somebody a stack trace and ask them for a number."""
+    err = None
+    for p in range(port, port + 12):
+        try:
+            return Server((host, p), Handler), p
+        except OSError as exc:
+            err = exc
+    raise SystemExit("  No free port in %d-%d: %s" % (port, port + 11, err))
 
 
 def main():
@@ -177,12 +205,28 @@ def main():
     ap.add_argument("--no-open", action="store_true")
     args = ap.parse_args()
 
-    url = f"http://{args.host}:{args.port}/"
-    srv = Server((args.host, args.port), Handler)
+    # Already serving: show that page instead of starting a rival that cannot
+    # bind. Double-clicking the launcher twice should open the deck, not an
+    # error about an address in use.
+    if ours(args.host, args.port):
+        url = f"http://{args.host}:{args.port}/"
+        print()
+        print(f"  Year Wrap is already running at {url}")
+        print("  Opening it. You can close this window; the other one serves.")
+        print()
+        if not args.no_open:
+            webbrowser.open(url)
+        return
+
+    srv, port = bind(args.host, args.port)
+    url = f"http://{args.host}:{port}/"
+    if port != args.port:
+        print()
+        print(f"  Port {args.port} was busy, so this is on {port} instead.")
     print(f"\n  Year Wrap   {url}")
     print(f"  serving     {HERE}")
-    print(f"  data        {'ready' if os.path.exists(DATA) else 'none yet, run the scan from the page'}")
-    print("  stop        ctrl-c\n")
+    print(f"  data        {'ready' if os.path.exists(DATA) else 'none yet, the page scans by itself'}")
+    print("  stop        ctrl-c, or just close this window\n")
     if not args.no_open:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

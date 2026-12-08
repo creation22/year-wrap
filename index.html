@@ -113,6 +113,10 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .pitchbody b{color:var(--ink);font-weight:500}
 
 /* the control reads as one object: a field with its action attached */
+/* The hidden attribute loses to any display rule, so a bar told to hide
+   would otherwise keep showing a button that cannot do anything. */
+[hidden]{display:none!important}
+
 .runbar{display:flex;align-items:stretch;border:1px solid var(--ink);margin-top:clamp(15px,1.9vw,23px)}
 .runbar .fld{display:flex;align-items:center;gap:9px;flex:1 1 auto;min-width:0;
   padding:0 16px;font-size:14px;color:var(--mute);white-space:nowrap}
@@ -137,11 +141,22 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .opts .chk input{accent-color:var(--blue);width:14px;height:14px}
 .opts input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 
-.noapi{margin-top:clamp(15px,1.9vw,23px)}
-.noapi .say{margin:0 0 13px;font-size:14px;line-height:1.5;color:var(--ink);max-width:48ch}
-.noapi .row{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:11px}
+.noapi{margin-top:clamp(12px,1.4vw,17px)}
+.noapi .say{margin:0 0 9px;font-size:13.5px;line-height:1.48;color:var(--ink);max-width:54ch}
+.noapi .row{display:flex;flex-wrap:wrap;gap:9px;margin:11px 0 9px}
+.noapi .row:empty{display:none}
 .noapi .alt{margin:0;font-size:12.5px;color:var(--mute)}
-.noapi .alt label{color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.noapi .alt label,.noapi .lnk{color:var(--blue);text-decoration:underline;text-underline-offset:2px;
+  cursor:pointer}
+.noapi .alt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--blue)}
+.noapi .lnk{background:none;border:0;padding:0;font:inherit;font-size:12.5px}
+.noapi .file{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;color:var(--blue);border-bottom:2px solid var(--tint);padding-bottom:1px}
+
+.warnstrip{margin:13px 0 0;padding:9px 0 9px 13px;border-left:2px solid var(--blue);
+  font-size:12.5px;line-height:1.45;color:var(--ink);max-width:54ch}
+.warnstrip b{font-weight:500}
+.warnstrip code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  color:var(--blue)}
 
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px;margin:clamp(13px,1.6vw,18px) 0 0;
   font-size:12.5px;color:var(--mute)}
@@ -486,7 +501,7 @@ document.documentElement.className="anim";</script>
       <div class="pitch">
         <p class="eyebrow"><i class="sq"></i> coding wrap <span id="h-year2">2026</span></p>
         <h1 class="h1">your year in tokens,<i>counted on this machine.</i></h1>
-        <p class="pitchbody">press run. get <b>your totals</b>, <b>your busiest day</b>,
+        <p class="pitchbody"><span id="pb-lead">press run. </span>get <b>your totals</b>, <b>your busiest day</b>,
           <b>your models</b>, your projects, what the subscriptions covered, and what the
           same year would have cost through Surplus.</p>
 
@@ -506,18 +521,21 @@ document.documentElement.className="anim";</script>
           </p>
 
           <div class="noapi" id="noapi" hidden>
-            <p class="say">This copy is open straight off the disk, so there is no scanner
-              behind it. Start the local server in the Year Wrap folder and the scan runs
-              from the page itself.</p>
-            <p class="cmd"><span class="d">$</span><code id="na-cmd">python serve.py</code></p>
+            <p class="say">A page opened off the disk cannot start anything on your computer,
+              so nothing here can count your year.</p>
+            <p class="say"><b>Double-click <span class="file" id="na-file">run.cmd</span> in the
+              Year Wrap folder.</b> It starts the counter and reopens this deck, already scanning.</p>
             <div class="row">
-              <button class="btn" id="na-copy" type="button">copy command</button>
-              <button class="btn" id="na-show" type="button" hidden>show the last scan</button>
+              <button class="btn" id="na-show" type="button" hidden>show my last scan</button>
             </div>
-            <p class="alt">or <label for="pick">load a wrap-data.json</label></p>
+            <p class="alt">Prefer a terminal? <code id="na-cmd">python serve.py</code>
+              in that folder does the same thing.
+              <button class="lnk" id="na-copy" type="button">copy</button>
+              &nbsp;&middot;&nbsp; <label for="pick">load a wrap-data.json</label></p>
           </div>
         </div>
 
+        <p class="warnstrip" id="h-warn" hidden></p>
         <p class="meta" id="h-meta"></p>
         <p class="runnote" id="r-note"></p>
       </div>
@@ -1202,6 +1220,14 @@ function render(data){
     meta.appendChild(sp);
   });
 
+  /* Anything the scanner could not read is said on the first card. A total
+     that silently drops a whole tool reads as confident and is wrong. */
+  var warn=document.getElementById("h-warn");
+  var sn=(data.scanner_notes||[]).filter(Boolean);
+  warn.hidden=!sn.length;
+  if(sn.length)warn.innerHTML="<b>Counted without everything.</b> "+
+    sn.join(" ").replace(/pip install (\S+)/g,"<code>pip install $1</code>");
+
   /* ---- the preview card ---- */
   var top=(data.projects||[])[0];
   document.getElementById("p-year").textContent=(year||"")+" on this machine";
@@ -1464,6 +1490,10 @@ function render(data){
     "<b>List prices, not your bill.</b> Card 02 values the traffic at public per-million API rates, which is not what a subscription charges.",
     "<b>Cache reads dominate on purpose.</b> Long sessions resend the same context every turn at a fraction of the input rate. It is why the totals reach billions."
   ];
+  (data.scanner_notes||[]).filter(Boolean).forEach(function(n){
+    items.push("<b>Not everything could be read.</b> "+
+      n.replace(/pip install (\S+)/g,"<code>pip install $1</code>"));
+  });
   if(H.unpriced_models&&H.unpriced_models.length)
     items.push("<b>Priced at a fallback rate.</b> No published rate was on file for "+H.unpriced_models.join(", ")+".");
   var est=(data.providers||[]).filter(function(p){return p.estimated_pricing;}).map(function(p){return p.label;});
@@ -1564,6 +1594,13 @@ function setupRun(st){
     /* Opened off the disk: there is no server to scan with. Say how to start
        one rather than asking for a file, which is not what anybody came for. */
     idleEl.hidden=true;optsEl.hidden=true;noApiEl.hidden=false;note("");
+    /* Name the file they can really double-click: a Windows reader told to
+       find run.sh, or a mac reader told run.cmd, is told nothing at all. */
+    var win=/win/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||
+      navigator.platform||"");
+    document.getElementById("na-file").textContent=win?"run.cmd":"run.sh";
+    /* there is no run to press in this state, so stop saying there is */
+    document.getElementById("pb-lead").textContent="";
     if(window.WRAP_DATA&&window.WRAP_DATA.totals){
       var show=document.getElementById("na-show");
       show.hidden=false;
