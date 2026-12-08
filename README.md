@@ -12,17 +12,32 @@ local file.
 
 ## Run it
 
+Double-click `run.cmd` on Windows, or `./run.sh` on macOS and Linux. Either one
+is a one-line wrapper around:
+
 ```bash
 python serve.py
 ```
 
-That serves the deck at <http://127.0.0.1:8787> and opens it. Everything else
-happens on the page: pick a year, set what each subscription costs you per
-month, press **run the scan**, and watch the progress bar. There is no second
-command to run and nothing to re-open.
+That serves the deck at <http://127.0.0.1:8787> and opens it. **The first run
+scans by itself.** Nothing has ever been counted on a fresh copy, so there is no
+question to ask: the page starts the scan as it loads and fills in behind the
+progress bar. You press nothing.
+
+After that the deck opens on the last scan and leaves it alone, because
+re-counting every session file on every page load is a minute of work nobody
+asked for. To count again, or to count a different year, use **run the scan** on
+the cover: pick a year and set what each subscription costs you per month first.
 
 The server binds to localhost only, reads local session files, and makes no
 network calls of its own.
+
+### Opened straight off the disk
+
+`index.html` double-clicked from the folder has no scanner behind it, because
+`file://` pages cannot reach a local server. The cover says so, shows the
+command to start one, and offers the last scan if `wrap-data.js` is still next
+to it. Start the server and the page scans for itself.
 
 ### Or from the terminal
 

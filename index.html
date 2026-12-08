@@ -137,6 +137,12 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .opts .chk input{accent-color:var(--blue);width:14px;height:14px}
 .opts input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 
+.noapi{margin-top:clamp(15px,1.9vw,23px)}
+.noapi .say{margin:0 0 13px;font-size:14px;line-height:1.5;color:var(--ink);max-width:48ch}
+.noapi .row{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:11px}
+.noapi .alt{margin:0;font-size:12.5px;color:var(--mute)}
+.noapi .alt label{color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px;margin:clamp(13px,1.6vw,18px) 0 0;
   font-size:12.5px;color:var(--mute)}
 .meta span{display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -494,10 +500,22 @@ document.documentElement.className="anim";</script>
             <div class="pbar" id="r-bar"><i id="r-fill"></i></div>
             <span class="pmsg" id="r-msg">starting</span>
           </div>
-          <p class="opts">
+          <p class="opts" id="r-opts">
             <span class="subs" id="r-subs"></span>
             <label class="chk" for="r-redact"><input type="checkbox" id="r-redact"> hide project names</label>
           </p>
+
+          <div class="noapi" id="noapi" hidden>
+            <p class="say">This copy is open straight off the disk, so there is no scanner
+              behind it. Start the local server in the Year Wrap folder and the scan runs
+              from the page itself.</p>
+            <p class="cmd"><span class="d">$</span><code id="na-cmd">python serve.py</code></p>
+            <div class="row">
+              <button class="btn" id="na-copy" type="button">copy command</button>
+              <button class="btn" id="na-show" type="button" hidden>show the last scan</button>
+            </div>
+            <p class="alt">or <label for="pick">load a wrap-data.json</label></p>
+          </div>
         </div>
 
         <p class="meta" id="h-meta"></p>
@@ -1480,6 +1498,9 @@ function readFile(f){
   fr.readAsText(f);
 }
 document.getElementById("pick").addEventListener("change",function(e){readFile(e.target.files[0]);});
+document.getElementById("na-copy").addEventListener("click",function(){
+  copy(this,document.getElementById("na-cmd").textContent);
+});
 document.addEventListener("dragover",function(e){e.preventDefault();document.body.classList.add("dragging");});
 document.addEventListener("dragleave",function(e){if(e.relatedTarget===null)document.body.classList.remove("dragging");});
 document.addEventListener("drop",function(e){
@@ -1528,31 +1549,29 @@ function note(text,bad){
 }
 
 function probe(){
-  fetch("api/status",{cache:"no-store"})
+  fetch("/api/status",{cache:"no-store"})
     .then(function(r){return r.ok?r.json():Promise.reject(new Error("no api"))})
     .then(function(st){API=st;setupRun(st);if(st.scanning)watch();})
     .catch(function(){API=false;setupRun(null);});
 }
 
+var noApiEl=document.getElementById("noapi");
+var optsEl=document.getElementById("r-opts");
+
 function setupRun(st){
   runEl.hidden=false;
   if(!st){
-    /* no scanner behind this copy: reveal a saved scan, or load the file */
-    idleEl.innerHTML="";
+    /* Opened off the disk: there is no server to scan with. Say how to start
+       one rather than asking for a file, which is not what anybody came for. */
+    idleEl.hidden=true;optsEl.hidden=true;noApiEl.hidden=false;note("");
     if(window.WRAP_DATA&&window.WRAP_DATA.totals){
-      var show=el("button","btn go","show my wrap");
-      show.type="button";
-      show.addEventListener("click",function(){render(window.WRAP_DATA);go(0,false);note("");});
-      idleEl.appendChild(show);
+      var show=document.getElementById("na-show");
+      show.hidden=false;
+      show.addEventListener("click",function(){render(window.WRAP_DATA);go(0,false);});
     }
-    var lab=el("label","chk");
-    lab.setAttribute("for","pick");
-    lab.style.cssText="border:1px solid var(--blue);color:var(--blue);padding:9px 15px;cursor:pointer;font-weight:500";
-    lab.textContent="load a wrap-data.json";
-    idleEl.appendChild(lab);
-    note("No scanner behind this copy. Run it from the Year Wrap folder with python serve.py to scan from the page.");
     return;
   }
+  noApiEl.hidden=true;idleEl.hidden=false;optsEl.hidden=false;
   yearSel.innerHTML="";
   (st.years||[]).forEach(function(y){
     var o=el("option",null,String(y));o.value=String(y);yearSel.appendChild(o);
@@ -1577,13 +1596,18 @@ function setupRun(st){
   note(st.has_data
     ? "Last scanned "+String(st.generated_at||"").replace("T"," ")+". Run it again to fill the deck in."
     : "This reads the session files on this machine and uploads nothing.");
+
+  /* Nothing has ever been counted here, so there is no decision to make:
+     start. A scan that has already run is left alone, because repeating it on
+     every page load would be a minute of work nobody asked for. */
+  if(!st.has_data&&!st.scanning)startScan();
 }
 
 function startScan(){
   var subs={};
   [].forEach.call(subsEl.querySelectorAll("input"),function(i){subs[i.dataset.pid]=+i.value||0;});
   goBtn.disabled=true;
-  fetch("api/scan",{
+  fetch("/api/scan",{
     method:"POST",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({year:yearSel.value,redact:redactEl.checked,subs:subs})
@@ -1602,7 +1626,7 @@ function watch(){
   tick();
 }
 function tick(){
-  fetch("api/progress",{cache:"no-store"}).then(function(r){return r.json();}).then(function(p){
+  fetch("/api/progress",{cache:"no-store"}).then(function(r){return r.json();}).then(function(p){
     if(p.state==="running"){
       var known=p.total>0;
       barEl.className="pbar"+(known?"":" idle");
@@ -1637,7 +1661,7 @@ function stopWatching(){
 }
 
 function loadData(quiet){
-  fetch("api/data",{cache:"no-store"})
+  fetch("/api/data",{cache:"no-store"})
     .then(function(r){return r.ok?r.json():Promise.reject(new Error("no data"));})
     .then(function(data){
       render(data);
