@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year Wrap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f3f3f1'/%3E%3Crect x='2' y='9' width='3' height='5' fill='%232a3fff'/%3E%3Crect x='6.5' y='5' width='3' height='9' fill='%232a3fff'/%3E%3Crect x='11' y='2' width='3' height='12' fill='%232a3fff'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Year Wrap is a year-in-review deck of how many tokens a developer spent on AI coding assistants, built from session history already on their own machine. A terminal command scans Claude Code and Codex transcripts and this page slides through nine cards: total tokens, value at API list prices against what the subscriptions cost, month bars, an hour-of-day clock, a day-by-day calendar streak, models, projects and tools. Flat warm-paper cards, hairline rules, electric blue serif italic headings, arrow keys and swipe to move. Like Spotify Wrapped for token spend, a coding wrap or usage statement.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;620&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Year Wrap. Layout: one page, nine cards on a native horizontal snap
+   scroller; flat warm paper, hairline rules, no radius and no shadow;
+   lowercase headings in tight Geist with a blue serif italic phrase. */
+:root{
+  --paper:#f3f3f1;
+  --card:#ffffff;
+  --ink:#0b0b0a;
+  --mute:#66665f;
+  --line:#deded8;
+  --blue:#2a3fff;
+  --tint:#d8dcff;
+
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Instrument Serif",Georgia,serif;
+
+  /* sequential blue ramp, light to dark, monotonic in luminance */
+  --h0:#e9e9e5; --h1:#d8dcff; --h2:#aab4ff; --h3:#7b88ff; --h4:#4c5cff; --h5:#2a3fff;
+
+  --bar:58px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{height:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-weight:450;font-size:16px;line-height:1.4;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+  display:flex;flex-direction:column;overflow:hidden
+}
+i.s{font-family:var(--serif);font-weight:400;font-style:italic;color:var(--blue);letter-spacing:-.02em}
+
+/* ---------- top bar ---------- */
+.bar{
+  flex:0 0 auto;height:var(--bar);display:flex;align-items:center;gap:16px;
+  padding:0 clamp(14px,3vw,28px);border-bottom:1px solid var(--line);background:var(--card)
+}
+.brand{font-weight:620;letter-spacing:-.04em;font-size:16px;white-space:nowrap}
+.brand i{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--blue);letter-spacing:-.02em}
+.bar .sp{flex:1 1 auto;min-width:0}
+.count{font-size:13.5px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.count b{color:var(--ink);font-weight:500}
+.nav{display:flex;gap:6px;flex:0 0 auto}
+.nav button{
+  width:34px;height:34px;display:grid;place-items:center;padding:0;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer;font-size:15px;line-height:1
+}
+.nav button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.nav button:disabled{color:#c3c3bd;cursor:default}
+.nav button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* ---------- the deck ---------- */
+.deck{
+  flex:1 1 auto;min-height:0;display:flex;
+  overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  scrollbar-width:none;-ms-overflow-style:none
+}
+.deck::-webkit-scrollbar{display:none}
+.card{
+  flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;
+  overflow-y:auto;overflow-x:hidden;
+  padding:clamp(20px,3.4vw,44px) clamp(14px,3vw,28px)
+}
+.sheet{
+  max-width:1060px;margin:0 auto;min-height:100%;
+  background:var(--card);border:1px solid var(--line);
+  padding:clamp(18px,3vw,36px);display:flex;flex-direction:column;justify-content:center
+}
+.chead{display:flex;gap:14px;align-items:flex-start;flex:0 0 auto}
+.chead .n{font-family:var(--serif);font-size:21px;line-height:1;color:var(--blue);padding-top:.45em;flex:0 0 auto}
+h2{font-size:clamp(25px,3.2vw,40px);letter-spacing:-.05em;line-height:1;font-weight:620;margin:0;text-wrap:balance}
+h2 i{font-family:var(--serif);font-weight:400;font-style:italic;color:var(--blue);letter-spacing:-.02em}
+h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
+.lede{margin:16px 0 0;font-size:clamp(15px,1.4vw,17px);line-height:1.45;color:var(--mute);max-width:58ch}
+.lede b{color:var(--ink);font-weight:500}
+.cbody{margin-top:clamp(16px,2.2vw,26px);flex:0 0 auto}
+
+/* ---------- cover ---------- */
+.cover .sheet{gap:clamp(20px,3vw,34px)}
+.h1{font-size:clamp(32px,6.4vw,74px);line-height:.94;letter-spacing:-.058em;font-weight:620;margin:0;text-wrap:balance}
+.h1 i{display:block;font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.025em;color:var(--blue);font-size:1.06em;line-height:1}
+.strip{display:flex;flex-wrap:wrap;gap:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;font-size:13px;color:var(--mute)}
+.strip span{padding-right:18px;margin-right:18px;border-right:1px solid var(--line);white-space:nowrap}
+.strip span:last-child{border-right:0;margin-right:0;padding-right:0}
+.strip b{color:var(--ink);font-weight:500}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;gap:clamp(18px,4vw,52px)}
+.odo{min-width:0;flex:1 1 380px}
+.odo .big{display:block;font-weight:620;font-size:clamp(54px,12vw,142px);line-height:.86;letter-spacing:-.062em;word-break:break-word}
+.odo .unit{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--blue);letter-spacing:-.02em;font-size:clamp(18px,2.6vw,30px)}
+.odo .exact{margin-top:14px;font-size:13.5px;color:var(--mute)}
+.herside{flex:1 1 250px;min-width:0;margin:0;padding:0}
+.herline{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-top:1px solid var(--line);padding:10px 0}
+.herline:last-child{border-bottom:1px solid var(--line)}
+.herline dt{color:var(--mute);font-size:13.5px;margin:0}
+.herline dd{margin:0;font-weight:500;font-size:15.5px}
+
+/* ---------- tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.tile{background:var(--card);padding:16px}
+.tile .v{display:block;font-weight:620;font-size:clamp(21px,2.8vw,29px);letter-spacing:-.045em;line-height:1.05}
+.tile .k{color:var(--mute);font-size:12.5px;margin-top:6px}
+.tile .s{color:var(--mute);font-size:12px;margin-top:3px;opacity:.8}
+.tile.lit .v{color:var(--blue)}
+
+/* ---------- segmented bar ---------- */
+.seg{display:flex;gap:2px;height:34px;margin:0 0 14px}
+.seg span{min-width:3px}
+.seglegend{display:flex;flex-wrap:wrap;gap:7px 24px;margin:0;padding:0;list-style:none}
+.seglegend li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.sw{width:11px;height:11px;flex:0 0 auto}
+.seglegend b{color:var(--ink);font-weight:500}
+.panel{border:1px solid var(--line);padding:16px;margin-top:20px}
+
+/* ---------- vertical bars ---------- */
+.vbars{display:flex;align-items:flex-end;gap:3px;height:clamp(140px,26vh,230px);border-bottom:1px solid var(--line)}
+.vb{flex:1 1 0;min-width:0;max-width:104px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.vb i{display:block;background:var(--h2);border-radius:4px 4px 0 0;min-height:2px}
+.vb.hi i{background:var(--blue)}
+.vb:hover i{background:var(--h4)}
+.vb:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.vaxis{display:flex;gap:3px;margin-top:8px}
+.vaxis span{flex:1 1 0;min-width:0;max-width:104px;text-align:center;font-size:11px;color:var(--mute);overflow:hidden}
+.vaxis span.hi{color:var(--blue)}
+
+/* ---------- horizontal bars ---------- */
+.hbars{display:grid;gap:1px;background:var(--line);border:1px solid var(--line)}
+.hrow{display:grid;grid-template-columns:minmax(100px,28%) 1fr auto;align-items:center;gap:15px;background:var(--card);padding:10px 15px}
+.hrow:hover{background:#fbfbfa}
+.hrow:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.hrow .nm{font-size:14px;overflow-wrap:anywhere;line-height:1.3}
+.hrow .sub{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+.hrow .track{height:11px;background:var(--h0)}
+.hrow .track i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0;min-width:2px}
+.hrow .vl{font-weight:500;font-size:13.5px;white-space:nowrap}
+
+/* ---------- calendar ---------- */
+.calscroll{overflow-x:auto;padding-bottom:8px}
+.calmon,.cal{min-width:770px}
+.calmon{display:grid;gap:3px;margin-bottom:7px}
+.calmon span{font-size:11px;color:var(--mute);white-space:nowrap}
+.cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);gap:3px}
+.cal i{display:block;width:13px;height:13px;background:var(--h0)}
+.cal i.off{background:transparent;border:1px solid var(--line)}
+.cal i:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.scale{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;color:var(--mute)}
+.scale i{display:block;width:13px;height:13px}
+
+/* ---------- money ---------- */
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px}
+.mcell{background:var(--card);padding:20px}
+.mcell .v{display:block;font-weight:620;font-size:clamp(26px,4vw,40px);letter-spacing:-.05em;line-height:1}
+.mcell .k{color:var(--mute);font-size:12.5px;margin-top:8px}
+.mcell.lit .v{color:var(--blue)}
+
+/* ---------- tables ---------- */
+details{margin-top:16px}
+summary{cursor:pointer;font-size:13px;color:var(--blue);width:fit-content;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";font-family:var(--serif);font-style:italic}
+details[open] summary::before{content:"- "}
+summary:hover{text-decoration:underline}
+summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.tscroll{overflow-x:auto;margin-top:12px;border:1px solid var(--line);max-height:300px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:440px}
+th,td{text-align:right;padding:8px 13px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:11.5px;color:var(--mute);font-weight:500;background:var(--card);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:0}
+
+/* ---------- numbered notes ---------- */
+.steps{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin:0;padding:0;list-style:none}
+.steps li{background:var(--card);padding:11px 16px;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
+.steps .n{font-family:var(--serif);font-size:19px;line-height:1.1;color:var(--blue)}
+.steps p{margin:0;font-size:13.5px;color:var(--mute);line-height:1.45}
+.steps b{color:var(--ink);font-weight:500}
+
+/* ---------- command ---------- */
+.cmd{display:flex;align-items:center;gap:11px;border:1px solid var(--line);padding:13px 15px;margin:0 0 12px;overflow-x:auto}
+.cmd code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--blue);white-space:nowrap}
+.cmd .d{color:var(--mute);font-family:ui-monospace,monospace;font-size:13px;flex:0 0 auto}
+.btn{font-family:var(--sans);font-weight:500;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 16px;cursor:pointer}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.foot{margin-top:18px;color:var(--mute);font-size:12.5px}
+
+/* ---------- dots ---------- */
+.dots{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  height:46px;border-top:1px solid var(--line);background:var(--card);padding:0 14px;
+  overflow-x:auto;scrollbar-width:none
+}
+.dots::-webkit-scrollbar{display:none}
+.dots button{
+  width:30px;height:4px;padding:0;border:0;background:var(--line);cursor:pointer;flex:0 0 auto;
+  transition:background .18s
+}
+.dots button[aria-current="true"]{background:var(--blue)}
+.dots button:hover{background:var(--h3)}
+.dots button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+/* ---------- demo banner ---------- */
+.banner{flex:0 0 auto;background:var(--tint);border-bottom:1px solid var(--line)}
+.banner .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:11px clamp(14px,3vw,28px)}
+.banner .tag{font-family:var(--serif);font-style:italic;color:var(--blue);font-size:16px;flex:0 0 auto}
+.banner p{margin:0;font-size:13px;color:#3a3a52;flex:1 1 260px}
+.banner label{font-size:13px;font-weight:500;border:1px solid var(--blue);color:var(--blue);padding:8px 14px;cursor:pointer;background:var(--card)}
+.banner label:hover{background:var(--blue);color:var(--card)}
+.banner input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
+
+/* ---------- run panel (cover card) ---------- */
+.run{border:1px solid var(--line);padding:15px 16px}
+.runrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.run label{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);white-space:nowrap}
+.run select,.run input[type=number]{
+  font-family:var(--sans);font-size:13px;font-weight:500;color:var(--ink);
+  background:var(--card);border:1px solid var(--line);padding:7px 9px;
+  font-variant-numeric:tabular-nums
+}
+.run input[type=number]{width:74px}
+.run select:focus-visible,.run input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.run .subs{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.run .chk{gap:6px;cursor:pointer}
+.run .chk input{accent-color:var(--blue);width:15px;height:15px}
+.run .go{margin-left:auto;background:var(--blue);color:var(--card);border-color:var(--blue);font-size:13.5px}
+.run .go:hover:not(:disabled){background:var(--ink);border-color:var(--ink)}
+.run .go:disabled{background:var(--line);border-color:var(--line);color:var(--mute);cursor:default}
+.pbar{height:6px;background:var(--h0);overflow:hidden;margin-bottom:9px}
+.pbar i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s linear}
+.pbar.idle i{width:35%;animation:sweep 1.1s ease-in-out infinite alternate}
+@keyframes sweep{from{margin-left:0}to{margin-left:65%}}
+.pmsg{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.runnote{margin:11px 0 0;font-size:12.5px;color:var(--mute)}
+.runnote.bad{color:#b3261e}
+
+/* ---------- tooltip ---------- */
+#tip{
+  position:fixed;z-index:50;pointer-events:none;opacity:0;transition:opacity .12s;
+  background:var(--ink);color:var(--paper);padding:8px 11px;font-size:12px;line-height:1.45;max-width:240px
+}
+#tip.on{opacity:1}
+#tip .t{display:block;font-weight:500}
+#tip .d{display:block;color:#b9b9b2}
+
+@media (max-width:620px){
+  .hrow{grid-template-columns:minmax(80px,40%) 1fr auto;gap:10px;padding:10px 12px}
+  .strip span{border-right:0;padding-right:0;margin-right:16px}
+  .sheet{padding:18px 16px}
+  .count{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .deck{scroll-behavior:auto}
+  *{animation-duration:0s!important;transition-duration:0s!important}
+}
+</style>
+</head>
+<body>
+
+<div class="banner" id="banner" hidden>
+  <div class="in">
+    <span class="tag">example data</span>
+    <p id="bantext">These numbers are made up, so the deck has something to show. Run the command on the last card to see your own year.</p>
+    <label for="pick" id="banpick">load wrap-data.json</label>
+    <input type="file" id="pick" accept=".json,application/json">
+  </div>
+</div>
+
+<div class="bar">
+  <span class="brand">coding wrap <span id="h-year">2026</span> <i>wrapped.</i></span>
+  <span class="sp"></span>
+  <span class="count"><b id="c-now">1</b> / <span id="c-all">9</span></span>
+  <span class="nav">
+    <button id="prev" type="button" aria-label="Previous card">&#8592;</button>
+    <button id="next" type="button" aria-label="Next card">&#8594;</button>
+  </span>
+</div>
+
+<div class="deck" id="deck" tabindex="-1">
+
+  <section class="card cover" data-slug="cover" aria-label="Cover">
+    <div class="sheet">
+      <p class="h1">coding wrap <span id="h-year2">2026</span><i>your year in tokens.</i></p>
+      <div class="strip" id="h-strip"></div>
+      <div class="hero">
+        <div class="odo">
+          <span class="big" id="h-big">0</span>
+          <span class="unit">tokens through the context window</span>
+          <div class="exact" id="h-exact">&nbsp;</div>
+        </div>
+        <dl class="herside" id="h-side"></dl>
+      </div>
+
+      <div class="run" id="run" hidden>
+        <div class="runrow" id="runidle">
+          <label for="r-year">year
+            <select id="r-year"></select>
+          </label>
+          <span class="subs" id="r-subs"></span>
+          <label class="chk" for="r-redact">
+            <input type="checkbox" id="r-redact"> hide project names
+          </label>
+          <button class="btn go" id="r-go" type="button">run the scan</button>
+        </div>
+        <div id="runprog" hidden>
+          <div class="pbar" id="r-bar"><i id="r-fill"></i></div>
+          <span class="pmsg" id="r-msg">starting</span>
+        </div>
+        <p class="runnote" id="r-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="ledger" aria-label="The ledger">
+    <div class="sheet">
+      <div class="chead"><span class="n">01</span><div>
+        <h2>the ledger, <i>line by line.</i></h2>
+        <p class="lede" id="l-ledger"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="tiles" id="t-ledger"></div>
+        <div class="panel">
+          <h3>where the tokens went</h3>
+          <div class="seg" id="seg"></div>
+          <ul class="seglegend" id="seglegend"></ul>
+        </div>
+        <p class="lede" id="l-cache" style="max-width:66ch"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="money" aria-label="What the subscriptions covered">
+    <div class="sheet">
+      <div class="chead"><span class="n">02</span><div>
+        <h2>what the subscriptions <i>covered.</i></h2>
+        <p class="lede" id="l-money"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="money" id="m-money"></div>
+        <div class="hbars" id="m-prov"></div>
+        <details>
+          <summary>per subscription, in numbers</summary>
+          <div class="tscroll"><table id="tb-prov"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="months" aria-label="Month by month">
+    <div class="sheet">
+      <div class="chead"><span class="n">03</span><div>
+        <h2>month <i>by month.</i></h2>
+        <p class="lede" id="l-month"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="vbars" id="v-month"></div>
+        <div class="vaxis" id="a-month"></div>
+        <details>
+          <summary>monthly totals</summary>
+          <div class="tscroll"><table id="tb-month"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="hours" aria-label="The hours you keep">
+    <div class="sheet">
+      <div class="chead"><span class="n">04</span><div>
+        <h2>the hours <i>you keep.</i></h2>
+        <p class="lede" id="l-clock"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="vbars" id="v-hour"></div>
+        <div class="vaxis" id="a-hour"></div>
+        <details>
+          <summary>tokens by hour</summary>
+          <div class="tscroll"><table id="tb-hour"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="calendar" aria-label="Every day shaded">
+    <div class="sheet">
+      <div class="chead"><span class="n">05</span><div>
+        <h2>every day, <i>shaded.</i></h2>
+        <p class="lede" id="l-cal"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="calscroll">
+          <div class="calmon" id="c-months"></div>
+          <div class="cal" id="c-cal"></div>
+        </div>
+        <div class="scale">
+          <span>quiet</span>
+          <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i>
+          <i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i>
+          <span>busiest</span>
+        </div>
+        <div class="tiles" id="t-cal" style="margin-top:22px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="models" aria-label="Who did the work">
+    <div class="sheet">
+      <div class="chead"><span class="n">06</span><div>
+        <h2>who did <i>the work.</i></h2>
+        <p class="lede" id="l-model"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="hbars" id="m-model"></div>
+        <details>
+          <summary>per model, in numbers</summary>
+          <div class="tscroll"><table id="tb-model"></table></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="projects" aria-label="Where it went">
+    <div class="sheet">
+      <div class="chead"><span class="n">07</span><div>
+        <h2>where it <i>went.</i></h2>
+        <p class="lede" id="l-proj"></p>
+      </div></div>
+      <div class="cbody">
+        <div class="hbars" id="m-proj"></div>
+        <h3 style="margin:16px 0 11px">tools called most</h3>
+        <div class="hbars" id="m-tool"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-slug="method" aria-label="How this was counted">
+    <div class="sheet">
+      <div class="chead"><span class="n">08</span><div>
+        <h2>how this was <i>counted.</i></h2>
+        <p class="lede">Every number in this deck comes from session files already on your machine. Nothing is uploaded, and the page reads one JSON file the command writes beside it.</p>
+      </div></div>
+      <div class="cbody">
+        <p class="cmd"><span class="d">$</span><code id="cmdtext">python wrap.py --year 2026</code></p>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px">
+          <button class="btn" id="copycmd" type="button">copy command</button>
+          <button class="btn" id="copysum" type="button">copy my summary</button>
+        </div>
+        <ol class="steps" id="notes"></ol>
+        <p class="foot" id="foot"></p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<nav class="dots" id="dots" aria-label="Cards"></nav>
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script src="wrap-data.js"></script>
+<script>
+(function(){
+"use strict";
+
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var DOW=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+function comma(n){return Math.round(n).toLocaleString("en-US");}
+function compact(n){
+  var a=Math.abs(n);
+  if(a>=1e12)return (n/1e12).toFixed(2)+"T";
+  if(a>=1e9) return (n/1e9).toFixed(2)+"B";
+  if(a>=1e6) return (n/1e6).toFixed(1)+"M";
+  if(a>=1e3) return (n/1e3).toFixed(1)+"K";
+  return String(Math.round(n));
+}
+function usd(n){return n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+(+n).toFixed(2);}
+function pct(x,dp){return ((x||0)*100).toFixed(dp===undefined?1:dp)+"%";}
+function hourLabel(h){return h===0?"midnight":h===12?"noon":(h%12||12)+(h<12?"am":"pm");}
+function dateLabel(iso){
+  if(!iso)return "";
+  var p=iso.slice(0,10).split("-");
+  return MON[+p[1]-1]+" "+(+p[2])+", "+p[0];
+}
+function el(tag,cls,txt){
+  var n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(txt!==undefined&&txt!==null)n.textContent=txt;
+  return n;
+}
+
+/* ---------------- the deck ---------------- */
+var deck=document.getElementById("deck");
+var cards=[].slice.call(deck.querySelectorAll(".card"));
+var dots=document.getElementById("dots");
+var prevBtn=document.getElementById("prev"),nextBtn=document.getElementById("next");
+var nowEl=document.getElementById("c-now");
+var active=0;
+
+document.getElementById("c-all").textContent=cards.length;
+
+cards.forEach(function(c,ix){
+  var b=el("button");
+  b.type="button";
+  b.setAttribute("aria-label","Card "+(ix+1)+", "+(c.getAttribute("aria-label")||""));
+  b.addEventListener("click",function(){go(ix,true);});
+  dots.appendChild(b);
+});
+
+function go(ix,setHash){
+  ix=Math.max(0,Math.min(cards.length-1,ix));
+  deck.scrollTo({left:cards[ix].offsetLeft-deck.offsetLeft,behavior:motion()});
+  if(setHash)location.hash=cards[ix].dataset.slug;
+  mark(ix);
+}
+function motion(){
+  return (window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)?"auto":"smooth";
+}
+function mark(ix){
+  active=ix;
+  nowEl.textContent=ix+1;
+  prevBtn.disabled=ix===0;
+  nextBtn.disabled=ix===cards.length-1;
+  [].forEach.call(dots.children,function(d,i){
+    if(i===ix)d.setAttribute("aria-current","true");else d.removeAttribute("aria-current");
+  });
+  /* every card stays in the accessibility tree and tab order: hiding the
+     off-screen ones would strand the focusable elements inside them */
+}
+prevBtn.addEventListener("click",function(){go(active-1,true);});
+nextBtn.addEventListener("click",function(){go(active+1,true);});
+
+/* free scrolling (swipe, trackpad) keeps the counter honest without
+   writing a history entry for every drag */
+var settle=null;
+deck.addEventListener("scroll",function(){
+  tipOff();
+  if(settle)clearTimeout(settle);
+  settle=setTimeout(function(){
+    var ix=Math.round(deck.scrollLeft/Math.max(1,deck.clientWidth));
+    if(ix!==active)mark(ix);
+  },90);
+},{passive:true});
+
+document.addEventListener("keydown",function(e){
+  var t=e.target;
+  if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+  if(e.key==="ArrowRight"){e.preventDefault();go(active+1,true);}
+  else if(e.key==="ArrowLeft"){e.preventDefault();go(active-1,true);}
+  else if(e.key==="Home"){e.preventDefault();go(0,true);}
+  else if(e.key==="End"){e.preventDefault();go(cards.length-1,true);}
+});
+
+function fromHash(){
+  var h=(location.hash||"").replace(/^#/,"");
+  if(!h)return 0;
+  for(var i=0;i<cards.length;i++)if(cards[i].dataset.slug===h)return i;
+  return 0;
+}
+window.addEventListener("hashchange",function(){go(fromHash(),false);});
+window.addEventListener("resize",function(){
+  deck.scrollTo({left:cards[active].offsetLeft-deck.offsetLeft,behavior:"auto"});
+});
+
+/* ---------------- tooltip ---------------- */
+var tip=document.getElementById("tip");
+function tipOn(target,title,detail){
+  tip.innerHTML="";
+  tip.appendChild(el("span","t",title));
+  if(detail)tip.appendChild(el("span","d",detail));
+  tip.classList.add("on");
+  var r=target.getBoundingClientRect(),b=tip.getBoundingClientRect();
+  var x=Math.max(8,Math.min(r.left+r.width/2-b.width/2,window.innerWidth-b.width-8));
+  var y=r.top-b.height-10;
+  if(y<8)y=r.bottom+10;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+}
+function tipOff(){tip.classList.remove("on");}
+function hoverable(node,title,detail){
+  node.tabIndex=0;
+  node.setAttribute("aria-label",title+(detail?". "+detail:""));
+  node.addEventListener("mouseenter",function(){tipOn(node,title,detail);});
+  node.addEventListener("focus",function(){tipOn(node,title,detail);});
+  node.addEventListener("mouseleave",tipOff);
+  node.addEventListener("blur",tipOff);
+}
+
+function table(host,cols,rows){
+  host.innerHTML="";
+  var th=el("thead"),tr=el("tr");
+  cols.forEach(function(c){tr.appendChild(el("th",null,c));});
+  th.appendChild(tr);host.appendChild(th);
+  var tb=el("tbody");
+  rows.forEach(function(r){
+    var t=el("tr");
+    r.forEach(function(c){t.appendChild(el("td",null,c));});
+    tb.appendChild(t);
+  });
+  host.appendChild(tb);
+}
+
+/* ---------------- example dataset ----------------
+   Flagged in the banner. Shaped like a real scan so the deck reads before
+   anyone runs the command, never presented as measured. */
+function demo(){
+  var seed=20261208;
+  function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+  var year=2026,days=[],months={},hours=new Array(24).fill(0),wd=new Array(7).fill(0);
+  var d=new Date(Date.UTC(year,1,3)),end=new Date(Date.UTC(year,11,6));
+  var reqs=0,out=0,inp=0,cw=0,cr=0,think=0;
+  var curve=[.4,.2,.1,.05,.05,.1,.3,.6,1.1,1.6,1.9,1.7,1.3,1.6,1.9,2,1.8,1.6,1.9,2.2,1.9,1.4,.9,.6];
+  var curveSum=curve.reduce(function(a,b){return a+b;},0);
+  while(d<=end){
+    var dow=(d.getUTCDay()+6)%7;
+    if(rnd()<(dow>4?0.34:0.72)){
+      var r=8+Math.floor(rnd()*170),base=r*(90000+rnd()*120000);
+      var o=Math.round(r*(500+rnd()*900)),i=Math.round(r*(90+rnd()*160));
+      var w=Math.round(base*0.018),c=Math.round(base);
+      reqs+=r;out+=o;inp+=i;cw+=w;cr+=c;think+=Math.round(o*0.36);
+      var iso=d.toISOString().slice(0,10),tot=i+o+w+c;
+      days.push({name:iso,total:tot,requests:r,output:o,input:i,cache_read:c,cache_write:w,cost:tot/1e6*0.9});
+      months[iso.slice(0,7)]=(months[iso.slice(0,7)]||0)+tot;
+      wd[dow]+=tot;
+      for(var h=0;h<24;h++)hours[h]+=tot*curve[h]/curveSum;
+    }
+    d=new Date(d.getTime()+86400000);
+  }
+  var total=inp+out+cw+cr,cost=total/1e6*0.62;
+  function b(t,x){return Object.assign({total:t,requests:Math.round(reqs*t/total),input:0,output:Math.round(out*t/total),cache_read:t,cache_write:0,thinking:0,cost:t/1e6*0.6},x||{});}
+  var busiest=days.slice().sort(function(a,z){return z.total-a.total;})[0];
+  return {
+    generated_at:year+"-12-08T12:00:00",
+    scope:{years:[year],first_activity:year+"-02-03T09:14:00",last_activity:year+"-12-06T23:41:00",files_scanned:0,redacted:true,demo:true},
+    totals:{input:inp,output:out,cache_read:cr,cache_write:cw,thinking:think,total:total,requests:reqs,
+      cost:cost,prompts:Math.round(reqs*0.062),sessions:Math.round(reqs/74),days_active:days.length,
+      projects:14,branches:96,tool_calls:Math.round(reqs*0.31),cache_hit_rate:cr/(inp+cr+cw)},
+    money:{api_equivalent:cost,subscriptions_paid:1320,multiple:+(cost/1320).toFixed(2),note:""},
+    providers:[
+      Object.assign({id:"claude",label:"Claude Code",vendor:"Anthropic",months_active:11,days_active:Math.round(days.length*0.78),sessions:Math.round(reqs/74*0.8),monthly_price:100,subscription_paid:1100,api_equivalent:cost*0.82,multiple:+(cost*0.82/1100).toFixed(2),estimated_pricing:false},b(Math.round(total*0.82))),
+      Object.assign({id:"codex",label:"Codex",vendor:"OpenAI",months_active:11,days_active:Math.round(days.length*0.3),sessions:Math.round(reqs/74*0.2),monthly_price:20,subscription_paid:220,api_equivalent:cost*0.18,multiple:+(cost*0.18/220).toFixed(2),estimated_pricing:true},b(Math.round(total*0.18)))
+    ],
+    models:[["claude-opus-5-5",.44],["claude-opus-5",.24],["gpt-5.3-codex",.14],["claude-sonnet-5-5",.09],["claude-fable-5-2",.06],["claude-haiku-5-5",.03]]
+      .map(function(m){return Object.assign({name:m[0]},b(Math.round(total*m[1])));}),
+    months:Object.keys(months).sort().map(function(k){return Object.assign({name:k},b(months[k]));}),
+    days:days,
+    hours:hours.map(function(t,h){return Object.assign({name:String(h)},b(Math.round(t)));}),
+    weekdays:wd.map(function(t,ix){return Object.assign({name:String(ix)},b(t));}),
+    projects:[["payments-api",.31],["web-client",.22],["infra",.16],["etl-jobs",.11],["mobile",.08],["docs-site",.06],["scratch",.06]]
+      .map(function(p){return Object.assign({name:p[0]},b(Math.round(total*p[1])));}),
+    tools:[["Bash",14820],["Edit",6190],["Read",5240],["Grep",2810],["Write",1960],["Glob",1240],["Task",420]]
+      .map(function(t){return {name:t[0],count:t[1]};}),
+    highlights:{
+      busiest_day:busiest,peak_hour:19,peak_weekday:2,
+      night_share:0.11,weekend_share:0.19,thinking_share:0.36,
+      biggest_request:{tokens:Math.round(total/reqs*7),model:"claude-opus-5-5",provider:"claude",when:year+"-09-18T21:07:00",project:"payments-api"},
+      streak:{longest:23,start:year+"-10-12",end:year+"-11-03"},
+      top_sessions:[],unpriced_models:[]
+    }
+  };
+}
+
+/* ---------------- charts ---------------- */
+var D=null;
+
+function pickTop(list,n){
+  var sorted=(list||[]).slice().sort(function(a,b){return b.total-a.total;});
+  if(sorted.length<=n)return {rows:sorted,rest:null};
+  return {rows:sorted.slice(0,n),rest:{
+    total:sorted.slice(n).reduce(function(a,r){return a+r.total;},0),
+    cost:sorted.slice(n).reduce(function(a,r){return a+(r.cost||0);},0),
+    count:sorted.length-n}};
+}
+
+function hbars(host,items,fmt){
+  host.innerHTML="";
+  var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
+  items.forEach(function(it){
+    var row=el("div","hrow");
+    var nm=el("div","nm");
+    nm.appendChild(el("span",null,it.label));
+    if(it.sub)nm.appendChild(el("span","sub",it.sub));
+    row.appendChild(nm);
+    var tr=el("div","track"),fill=el("i");
+    fill.style.width=Math.max(1.2,it.value/max*100)+"%";
+    tr.appendChild(fill);row.appendChild(tr);
+    var v=fmt?fmt(it):compact(it.value);
+    row.appendChild(el("div","vl",v));
+    hoverable(row,it.label,v+(it.tip?" / "+it.tip:""));
+    host.appendChild(row);
+  });
+}
+
+function vbars(barHost,axisHost,items,unit){
+  barHost.innerHTML="";axisHost.innerHTML="";
+  var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
+  var peak=items.reduce(function(m,i){return i.value>m.value?i:m;},items[0]||{value:0});
+  items.forEach(function(it){
+    var b=el("div","vb"+(it===peak?" hi":"")),i=el("i");
+    i.style.height=Math.max(2,it.value/max*100)+"%";
+    b.appendChild(i);
+    hoverable(b,it.label,compact(it.value)+" "+unit+(it.tip?" / "+it.tip:""));
+    barHost.appendChild(b);
+    axisHost.appendChild(el("span",it===peak?"hi":null,it.short));
+  });
+}
+
+function calendar(data,year){
+  var host=document.getElementById("c-cal"),mh=document.getElementById("c-months");
+  host.innerHTML="";mh.innerHTML="";
+  var y=+year||new Date().getFullYear(),byDay={};
+  (data.days||[]).forEach(function(d){byDay[d.name]=d;});
+  var vals=(data.days||[]).map(function(d){return d.total;}).sort(function(a,b){return a-b;});
+  function step(v){
+    if(!v||!vals.length)return 0;
+    var q=vals.filter(function(x){return x<=v;}).length/vals.length;
+    return q<=0.2?1:q<=0.4?2:q<=0.6?3:q<=0.8?4:5;
+  }
+  var start=new Date(Date.UTC(y,0,1));
+  start=new Date(start.getTime()-((start.getUTCDay()+6)%7)*86400000);
+  var end=new Date(Date.UTC(y,11,31));
+  var weeks=Math.ceil((end-start)/(7*86400000))+1,monthCols={};
+  /* days outside the retained window are drawn empty, not as quiet days:
+     there is no transcript left on disk to count either way */
+  var S=data.scope||{};
+  var from=String(S.first_activity||"").slice(0,10),to=String(S.last_activity||"").slice(0,10);
+  for(var w=0;w<weeks;w++){
+    for(var r=0;r<7;r++){
+      var cur=new Date(start.getTime()+(w*7+r)*86400000),c=el("i");
+      if(cur.getUTCFullYear()!==y){c.style.background="transparent";host.appendChild(c);continue;}
+      var iso=cur.toISOString().slice(0,10),rec=byDay[iso];
+      if(!rec&&from&&(iso<from||(to&&iso>to))){
+        c.className="off";
+        hoverable(c,dateLabel(iso),"outside the window still on disk");
+      }else{
+        c.style.background="var(--h"+step(rec?rec.total:0)+")";
+        hoverable(c,dateLabel(iso),rec?compact(rec.total)+" tokens, "+comma(rec.requests)+" requests":"nothing logged");
+      }
+      host.appendChild(c);
+      if(r===0&&!(cur.getUTCMonth() in monthCols))monthCols[cur.getUTCMonth()]=w;
+    }
+  }
+  for(var w2=0;w2<weeks;w2++){
+    var lbl="";
+    for(var m in monthCols)if(monthCols[m]===w2)lbl=MON[+m];
+    mh.appendChild(el("span",null,lbl));
+  }
+  mh.style.gridTemplateColumns="repeat("+weeks+",13px)";
+  host.style.gridTemplateColumns="repeat("+weeks+",13px)";
+  var activeDays=(data.days||[]).length;
+  document.getElementById("l-cal").innerHTML=
+    "<b>"+comma(activeDays)+"</b> day"+(activeDays===1?"":"s")+" of "+y+" have a request on record. "+
+    "Each filled square is one day, shaded by how many tokens ran through it. "+
+    "Outlined squares fall outside the window still on disk.";
+}
+
+function countUp(node,target){
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce||!target){node.textContent=compact(target);return;}
+  var t0=null;
+  function frame(ts){
+    if(t0===null)t0=ts;
+    var p=Math.min(1,(ts-t0)/1500);
+    node.textContent=compact(target*(1-Math.pow(1-p,4)));
+    if(p<1)requestAnimationFrame(frame);else node.textContent=compact(target);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- render ---------------- */
+function render(data){
+  D=data;
+  var T=data.totals,H=data.highlights||{},S=data.scope||{};
+  document.getElementById("banner").hidden=!S.demo;
+
+  var year=Array.isArray(S.years)?S.years[0]:(S.first_activity||"").slice(0,4);
+  document.getElementById("h-year").textContent=year||"";
+  document.getElementById("h-year2").textContent=year||"";
+  document.title="Year Wrap "+(year||"");
+
+  var strip=document.getElementById("h-strip");strip.innerHTML="";
+  [[compact(T.total),"tokens"],[comma(T.requests),"requests"],[comma(T.days_active),"active days"],
+   [String(data.providers.length),"subscription"+(data.providers.length===1?"":"s")],
+   [null,"nothing uploaded"]
+  ].forEach(function(p){
+    var s=el("span");
+    if(p[0])s.appendChild(el("b",null,p[0]+" "));
+    s.appendChild(document.createTextNode(p[1]));
+    strip.appendChild(s);
+  });
+
+  document.getElementById("h-exact").textContent=
+    comma(T.total)+" exactly, counted from "+dateLabel(S.first_activity)+" to "+dateLabel(S.last_activity)+".";
+  countUp(document.getElementById("h-big"),T.total);
+
+  var side=document.getElementById("h-side");side.innerHTML="";
+  [["prompts you typed",comma(T.prompts)],
+   ["sessions opened",comma(T.sessions)],
+   ["days at the keyboard",comma(T.days_active)],
+   ["longest unbroken run",(H.streak&&H.streak.longest||0)+" days"]
+  ].forEach(function(p){
+    var r=el("div","herline");
+    r.appendChild(el("dt",null,p[0]));
+    r.appendChild(el("dd",null,p[1]));
+    side.appendChild(r);
+  });
+
+  /* 01 */
+  var words=Math.round((T.output+(T.thinking||0))*0.75);
+  document.getElementById("l-ledger").innerHTML=
+    "You typed <b>"+comma(T.prompts)+"</b> prompts. They became <b>"+comma(T.requests)+
+    "</b> model requests, <b>"+comma(T.tool_calls)+"</b> tool calls and roughly <b>"+compact(words)+
+    "</b> words of writing and reasoning.";
+
+  var th=document.getElementById("t-ledger");th.innerHTML="";
+  [{v:comma(T.prompts),k:"prompts you typed"},
+   {v:comma(T.requests),k:"requests to a model"},
+   {v:compact(T.output),k:"tokens written back",s:T.thinking?compact(T.thinking)+" of it reasoning":null},
+   {v:comma(T.projects),k:"projects touched",s:T.branches?comma(T.branches)+" git branches":null},
+   {v:comma(T.sessions),k:"sessions opened"},
+   {v:Math.round(T.requests/Math.max(1,T.prompts))+"x",k:"requests per prompt",lit:true}
+  ].forEach(function(t){
+    var c=el("div","tile"+(t.lit?" lit":""));
+    c.appendChild(el("span","v",t.v));
+    c.appendChild(el("div","k",t.k));
+    if(t.s)c.appendChild(el("div","s",t.s));
+    th.appendChild(c);
+  });
+
+  var mix=[
+    {label:"cache reads",v:T.cache_read,c:"var(--h5)"},
+    {label:"cache writes",v:T.cache_write,c:"var(--h4)"},
+    {label:"fresh input",v:T.input,c:"var(--h3)"},
+    {label:"output",v:T.output,c:"var(--h2)"}
+  ].filter(function(m){return m.v>0;});
+  var seg=document.getElementById("seg");seg.innerHTML="";
+  var lg=document.getElementById("seglegend");lg.innerHTML="";
+  mix.forEach(function(m){
+    var s=el("span");
+    s.style.flex=m.v+" 1 0";s.style.background=m.c;
+    hoverable(s,m.label,compact(m.v)+" tokens, "+pct(m.v/T.total)+" of the year");
+    seg.appendChild(s);
+    var li=el("li"),sw=el("i","sw");
+    sw.style.background=m.c;
+    li.appendChild(sw);
+    li.appendChild(el("b",null,pct(m.v/T.total)));
+    /* the dominant share leaves the rest as slivers, so each carries its count */
+    li.appendChild(el("span",null,m.label+", "+compact(m.v)));
+    lg.appendChild(li);
+  });
+  document.getElementById("l-cache").innerHTML=
+    "<b>"+pct(T.cache_hit_rate)+"</b> of what the models read came from cache rather than at the full input rate. "+
+    "That is the main reason the next card is not several times larger.";
+
+  /* 02 */
+  var M=data.money;
+  document.getElementById("l-money").innerHTML=
+    "At public API list rates the same traffic would have cost <b>"+usd(M.api_equivalent)+
+    "</b>. The subscriptions that actually carried it cost <b>"+usd(M.subscriptions_paid)+"</b>.";
+  var mc=document.getElementById("m-money");mc.innerHTML="";
+  [[usd(M.api_equivalent),"at API list prices",false],
+   [usd(M.subscriptions_paid),"paid in subscriptions",false],
+   [(M.multiple?M.multiple+"x":"n/a"),"value per dollar subscribed",true]
+  ].forEach(function(c){
+    var d=el("div","mcell"+(c[2]?" lit":""));
+    d.appendChild(el("span","v",c[0]));
+    d.appendChild(el("div","k",c[1]));
+    mc.appendChild(d);
+  });
+  hbars(document.getElementById("m-prov"),data.providers.map(function(p){
+    return {label:p.label,sub:p.vendor+", "+p.months_active+" month"+(p.months_active===1?"":"s")+" active",
+      value:p.api_equivalent,tip:compact(p.total)+" tokens over "+comma(p.requests)+" requests"};
+  }),function(it){return usd(it.value);});
+  table(document.getElementById("tb-prov"),
+    ["subscription","tokens","requests","sessions","days","paid","at list price","ratio"],
+    data.providers.map(function(p){return [p.label,compact(p.total),comma(p.requests),comma(p.sessions),
+      comma(p.days_active),usd(p.subscription_paid),usd(p.api_equivalent)+(p.estimated_pricing?" est.":""),
+      p.multiple?p.multiple+"x":"n/a"];}));
+
+  /* 03 */
+  var mrows=(data.months||[]).map(function(m){
+    var p=m.name.split("-");
+    return {label:MON[+p[1]-1]+" "+p[0],short:MON[+p[1]-1],value:m.total,tip:comma(m.requests)+" requests"};
+  });
+  var peakM=mrows.reduce(function(a,b){return b.value>a.value?b:a;},mrows[0]||{value:0,label:"n/a"});
+  document.getElementById("l-month").innerHTML=
+    "<b>"+peakM.label+"</b> was the heaviest month at <b>"+compact(peakM.value)+"</b> tokens"+
+    (mrows.length>1?", about "+(peakM.value/(T.total/mrows.length)).toFixed(1)+" times an average month in this window.":".");
+  vbars(document.getElementById("v-month"),document.getElementById("a-month"),mrows,"tokens");
+  table(document.getElementById("tb-month"),["month","tokens","requests","at list price"],
+    (data.months||[]).map(function(m){var p=m.name.split("-");
+      return [MON[+p[1]-1]+" "+p[0],comma(m.total),comma(m.requests),usd(m.cost)];}));
+
+  /* 04 */
+  var hrows=(data.hours||[]).map(function(h){
+    var n=+h.name;
+    return {label:hourLabel(n),short:(n%3===0?String(n):""),value:h.total};
+  });
+  document.getElementById("l-clock").innerHTML=
+    "Your busiest hour is <b>"+hourLabel(H.peak_hour||0)+"</b>. <b>"+pct(H.night_share)+
+    "</b> of the year's tokens went between midnight and six, and <b>"+pct(H.weekend_share)+
+    "</b> of them on a Saturday or Sunday"+
+    (H.peak_weekday!==null&&H.peak_weekday!==undefined?". "+DOW[H.peak_weekday]+" is your heaviest weekday.":".");
+  vbars(document.getElementById("v-hour"),document.getElementById("a-hour"),hrows,"tokens");
+  table(document.getElementById("tb-hour"),["hour","tokens","requests","share of year"],
+    (data.hours||[]).map(function(h){return [hourLabel(+h.name),comma(h.total),comma(h.requests),
+      pct(h.total/Math.max(1,T.total),2)];}));
+
+  /* 05 */
+  calendar(data,year);
+  var bd=H.busiest_day||{},br=H.biggest_request||{};
+  var ct=document.getElementById("t-cal");ct.innerHTML="";
+  [{v:(H.streak&&H.streak.longest||0)+" days",k:"longest unbroken streak",lit:true,
+    s:H.streak&&H.streak.start?dateLabel(H.streak.start)+" to "+dateLabel(H.streak.end):null},
+   {v:compact(bd.total||0),k:"busiest single day",s:bd.date?dateLabel(bd.date)+", "+comma(bd.requests||0)+" requests":null},
+   {v:compact(br.tokens||0),k:"largest single request",s:br.model||null},
+   {v:compact(T.total/Math.max(1,T.days_active)),k:"tokens on an average active day"}
+  ].forEach(function(t){
+    var c=el("div","tile"+(t.lit?" lit":""));
+    c.appendChild(el("span","v",t.v));
+    c.appendChild(el("div","k",t.k));
+    if(t.s)c.appendChild(el("div","s",t.s));
+    ct.appendChild(c);
+  });
+
+  /* 06 */
+  var mp=pickTop(data.models,6);
+  var mitems=mp.rows.map(function(m){
+    return {label:m.name,sub:usd(m.cost)+" at list price",value:m.total,tip:comma(m.requests)+" requests"};
+  });
+  if(mp.rest)mitems.push({label:mp.rest.count+" other models",sub:usd(mp.rest.cost)+" at list price",value:mp.rest.total});
+  var lead=mp.rows[0];
+  document.getElementById("l-model").innerHTML=lead?
+    "<b>"+lead.name+"</b> handled <b>"+pct(lead.total/T.total)+"</b> of your tokens and <b>"+
+    usd(lead.cost)+"</b> of the list-price total.":"";
+  hbars(document.getElementById("m-model"),mitems);
+  table(document.getElementById("tb-model"),["model","tokens","requests","output","at list price"],
+    (data.models||[]).map(function(m){return [m.name,comma(m.total),comma(m.requests),comma(m.output),usd(m.cost)];}));
+
+  /* 07: kept to six plus a remainder row so the card fits without scrolling */
+  var pp=pickTop(data.projects,6);
+  var pitems=pp.rows.map(function(p){return {label:p.name,value:p.total,tip:comma(p.requests)+" requests"};});
+  if(pp.rest)pitems.push({label:pp.rest.count+" smaller projects",value:pp.rest.total});
+  var lp=pp.rows[0];
+  document.getElementById("l-proj").innerHTML=lp?
+    "<b>"+lp.name+"</b> took <b>"+pct(lp.total/T.total)+"</b> of the year on its own"+
+    (S.redacted?". Project names are replaced with pseudonyms in this file.":"")+".":"";
+  hbars(document.getElementById("m-proj"),pitems);
+  hbars(document.getElementById("m-tool"),(data.tools||[]).slice(0,5).map(function(t){
+    return {label:t.name,value:t.count};
+  }),function(it){return comma(it.value)+" calls";});
+
+  /* 08 */
+  document.getElementById("cmdtext").textContent="python wrap.py --year "+(year||new Date().getFullYear());
+  var notes=document.getElementById("notes");notes.innerHTML="";
+  var items=[
+    "<b>Where the numbers come from.</b> Claude Code writes one JSON line per request under its projects folder, and Codex writes a token usage record into each compressed session rollout. The command reads both, drops duplicate request ids, and adds them up.",
+    "<b>The window is shorter than a year.</b> Both tools keep only recent session files, so counting starts at the oldest transcript still on disk rather than on January 1.",
+    "<b>List prices, not your bill.</b> Card 02 values the traffic at public per-million API rates. It is what the same tokens would have cost through an API, which is not what a subscription charges.",
+    "<b>Cache reads dominate on purpose.</b> Long agent sessions resend the same context every turn, billed at a fraction of the input rate. Counting it is honest, and it is why the totals reach billions."
+  ];
+  if(H.unpriced_models&&H.unpriced_models.length)
+    items.push("<b>Priced at a fallback rate.</b> No published rate was on file for "+H.unpriced_models.join(", ")+".");
+  var est=(data.providers||[]).filter(function(p){return p.estimated_pricing;}).map(function(p){return p.label;});
+  if(est.length)items.push("<b>Estimated rates.</b> "+est.join(", ")+" is priced from public list rates rather than a first-party table.");
+  items.forEach(function(t,ix){
+    var li=el("li");
+    li.appendChild(el("span","n",("0"+(ix+1)).slice(-2)));
+    var p=el("p");p.innerHTML=t;li.appendChild(p);
+    notes.appendChild(li);
+  });
+
+  document.getElementById("foot").textContent=
+    "Year Wrap / generated "+String(data.generated_at||"").replace("T"," ")+
+    (S.files_scanned?" / "+comma(S.files_scanned)+" session files read":"")+" / nothing left this machine";
+}
+
+/* ---------------- loading your own file ---------------- */
+function banner(msg){
+  var b=document.getElementById("banner");
+  b.hidden=false;
+  document.getElementById("bantext").textContent=msg;
+}
+function readFile(f){
+  if(!f)return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var obj;
+    try{obj=JSON.parse(String(fr.result));}
+    catch(e){banner("That file could not be read as JSON.");return;}
+    try{render(obj);go(0,false);}
+    catch(e){console.error(e);banner("That JSON did not look like a wrap-data.json file.");}
+  };
+  fr.readAsText(f);
+}
+document.getElementById("pick").addEventListener("change",function(e){readFile(e.target.files[0]);});
+document.addEventListener("dragover",function(e){e.preventDefault();document.body.classList.add("dragging");});
+document.addEventListener("dragleave",function(e){if(e.relatedTarget===null)document.body.classList.remove("dragging");});
+document.addEventListener("drop",function(e){
+  e.preventDefault();document.body.classList.remove("dragging");
+  readFile(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]);
+});
+
+function copy(btn,text){
+  var label=btn.textContent;
+  function flash(m){btn.textContent=m;setTimeout(function(){btn.textContent=label;},1500);}
+  if(!navigator.clipboard){flash("copy unavailable");return;}
+  navigator.clipboard.writeText(text).then(function(){flash("copied");},function(){flash("copy blocked");});
+}
+document.getElementById("copycmd").addEventListener("click",function(){
+  copy(this,document.getElementById("cmdtext").textContent);
+});
+document.getElementById("copysum").addEventListener("click",function(){
+  if(!D)return;
+  var T=D.totals,S=D.scope||{},H=D.highlights||{};
+  copy(this,[
+    "Coding Wrap "+(Array.isArray(S.years)?S.years[0]:""),
+    compact(T.total)+" tokens ("+comma(T.total)+")",
+    comma(T.requests)+" requests from "+comma(T.prompts)+" prompts",
+    comma(T.days_active)+" active days, longest streak "+(H.streak&&H.streak.longest||0)+" days",
+    pct(T.cache_hit_rate)+" served from cache",
+    usd(D.money.api_equivalent)+" at API list prices vs "+usd(D.money.subscriptions_paid)+" in subscriptions"+
+      (D.money.multiple?" ("+D.money.multiple+"x)":""),
+    (D.models&&D.models[0]?"Top model: "+D.models[0].name:"")
+  ].filter(Boolean).join("\n"));
+});
+
+/* ---------------- running the scan from the page ----------------
+   The server exposes /api/scan and /api/progress. When they are missing
+   (a static copy of this page), the panel falls back to loading a file. */
+var API=null,poller=null;
+var runEl=document.getElementById("run");
+var idleEl=document.getElementById("runidle"),progEl=document.getElementById("runprog");
+var yearSel=document.getElementById("r-year"),subsEl=document.getElementById("r-subs");
+var redactEl=document.getElementById("r-redact"),goBtn=document.getElementById("r-go");
+var barEl=document.getElementById("r-bar"),fillEl=document.getElementById("r-fill");
+var msgEl=document.getElementById("r-msg"),noteEl=document.getElementById("r-note");
+
+function note(text,bad){
+  noteEl.textContent=text||"";
+  noteEl.className="runnote"+(bad?" bad":"");
+}
+
+function probe(){
+  fetch("api/status",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error("no api"))})
+    .then(function(st){API=st;setupRun(st);if(st.has_data)loadData(true);if(st.scanning)watch();})
+    .catch(function(){API=false;setupRun(null);});
+}
+
+function setupRun(st){
+  runEl.hidden=false;
+  if(!st){
+    /* no scanner behind this copy: offer the file instead */
+    idleEl.innerHTML="";
+    var lab=el("label");
+    lab.className="chk";
+    lab.setAttribute("for","pick");
+    lab.style.cssText="border:1px solid var(--blue);color:var(--blue);padding:9px 15px;cursor:pointer;font-weight:500";
+    lab.textContent="load a wrap-data.json";
+    idleEl.appendChild(lab);
+    note("This copy has no scanner attached. Run it from the Year Wrap folder with python serve.py to scan from the page.");
+    return;
+  }
+  yearSel.innerHTML="";
+  (st.years||[]).forEach(function(y){
+    var o=el("option",null,String(y));o.value=String(y);yearSel.appendChild(o);
+  });
+  var all=el("option",null,"everything");all.value="all";yearSel.appendChild(all);
+
+  subsEl.innerHTML="";
+  (st.providers||[]).forEach(function(p){
+    var lab=el("label");
+    lab.setAttribute("for","sub-"+p.id);
+    lab.appendChild(document.createTextNode(p.label+" $"));
+    var inp=el("input");
+    inp.type="number";inp.min="0";inp.step="1";inp.id="sub-"+p.id;
+    inp.value=String(p.default_sub);
+    inp.dataset.pid=p.id;
+    lab.appendChild(inp);
+    var per=el("span",null,"/mo");
+    per.style.cssText="font-size:12px";
+    lab.appendChild(per);
+    subsEl.appendChild(lab);
+  });
+  /* with a scanner attached, the file picker is redundant */
+  var bp=document.getElementById("banpick");
+  if(bp)bp.hidden=true;
+  document.getElementById("bantext").textContent=
+    "These numbers are made up. Run the scan below to see your own year.";
+  note(st.has_data
+    ? "Last scanned "+String(st.generated_at||"").replace("T"," ")+". Everything runs on this machine."
+    : "Nothing scanned yet. This reads session files on this machine and uploads nothing.");
+}
+
+function startScan(){
+  var subs={};
+  [].forEach.call(subsEl.querySelectorAll("input"),function(i){subs[i.dataset.pid]=+i.value||0;});
+  goBtn.disabled=true;
+  fetch("api/scan",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({year:yearSel.value,redact:redactEl.checked,subs:subs})
+  }).then(function(r){return r.json();})
+    .then(function(res){
+      if(!res.ok){goBtn.disabled=false;note(res.error||"The scan could not start.",true);return;}
+      watch();
+    })
+    .catch(function(){goBtn.disabled=false;note("Could not reach the local server.",true);});
+}
+
+function watch(){
+  idleEl.hidden=true;progEl.hidden=false;goBtn.disabled=true;
+  note("");
+  if(poller)clearTimeout(poller);
+  tick();
+}
+function tick(){
+  fetch("api/progress",{cache:"no-store"}).then(function(r){return r.json();}).then(function(p){
+    if(p.state==="running"){
+      var known=p.total>0;
+      barEl.className="pbar"+(known?"":" idle");
+      fillEl.style.width=known?Math.min(100,p.done/p.total*100)+"%":"";
+      msgEl.textContent=p.phase==="building"
+        ? "adding it up"
+        : (known?p.phase+"  "+comma(p.done)+" / "+comma(p.total)+" files":"reading "+p.phase);
+      poller=setTimeout(tick,400);
+      return;
+    }
+    if(p.state==="error"){
+      stopWatching();
+      note(p.error||"The scan failed.",true);
+      return;
+    }
+    if(p.state==="done"){
+      barEl.className="pbar";fillEl.style.width="100%";
+      msgEl.textContent="done";
+      loadData(false);
+      return;
+    }
+    stopWatching();
+  }).catch(function(){
+    stopWatching();
+    note("Lost contact with the local server.",true);
+  });
+}
+function stopWatching(){
+  if(poller)clearTimeout(poller);
+  poller=null;
+  idleEl.hidden=false;progEl.hidden=true;goBtn.disabled=false;
+}
+
+function loadData(quiet){
+  fetch("api/data",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error("no data"));})
+    .then(function(data){
+      render(data);
+      stopWatching();
+      go(0,false);
+      note("Scanned "+String(data.generated_at||"").replace("T"," ")+
+           " from "+comma((data.scope||{}).files_scanned||0)+" session files. Nothing was uploaded.");
+    })
+    .catch(function(){
+      stopWatching();
+      if(!quiet)note("The scan finished but the result could not be read.",true);
+    });
+}
+goBtn.addEventListener("click",startScan);
+
+/* ---------------- boot ---------------- */
+render(window.WRAP_DATA&&window.WRAP_DATA.totals?window.WRAP_DATA:demo());
+mark(0);
+if(location.hash)go(fromHash(),false);
+probe();
+})();
+</script>
+</body>
+</html>
