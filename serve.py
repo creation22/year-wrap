@@ -13,8 +13,15 @@ Serves the deck and four endpoints the page uses:
     GET  /api/progress  how far along  {state, phase, done, total}
     GET  /api/data      the finished payload
 
-Binds to localhost only. The scan reads local session files and makes no
-network calls of its own.
+and three more that only move when somebody presses share:
+
+    GET  /api/share/preview   the exact bytes a share would send
+    POST /api/share           send them, get a link back
+    POST /api/share/delete    take a shared wrap down again
+
+Binds to localhost only. Scanning reads local session files and makes no
+network calls at all. The only outbound request this program can make is the
+one /api/share sends, and only to SHARE_ENDPOINT below.
 """
 
 from __future__ import annotations
@@ -31,11 +38,21 @@ import webbrowser
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
 
+import share as sharer
 import wrap as scanner
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "wrap-data.json")
 MAX_BODY = 64 * 1024
+
+# Where a shared wrap goes. Unset means sharing is off and the button never
+# appears, so a clone nobody has configured cannot send anything anywhere.
+SHARE_ENDPOINT = os.environ.get("YEARWRAP_SHARE_URL", "").strip()
+SHARE_TIMEOUT = 20
+
+# Keys that take a shared wrap down again, kept beside the scan so the person
+# who published one can always unpublish it.
+KEYS = os.path.join(HERE, ".share-keys.json")
 
 # One scan at a time; the page polls /api/progress while it runs.
 state = {"state": "idle", "phase": "", "done": 0, "total": 0, "error": None, "finished_at": None}
@@ -52,6 +69,37 @@ def available_years():
             if name.isdigit():
                 oldest = min(oldest, int(name))
     return list(range(now, min(oldest, now - 2) - 1, -1))
+
+
+def load_data():
+    with open(DATA, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def share_keys():
+    try:
+        with open(KEYS, encoding="utf-8") as fh:
+            return json.load(fh)
+    except Exception:
+        return {}
+
+
+def remember_key(entry):
+    keys = share_keys()
+    keys[entry["id"]] = entry
+    with open(KEYS, "w", encoding="utf-8") as fh:
+        json.dump(keys, fh, indent=1)
+
+
+def post_json(url, payload):
+    """One outbound request, to the configured endpoint and nowhere else."""
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json", "Content-Length": str(len(body))},
+    )
+    with urllib.request.urlopen(req, timeout=SHARE_TIMEOUT) as r:
+        return json.loads(r.read().decode("utf-8") or "{}")
 
 
 def do_scan(years, redact, subs):
@@ -103,6 +151,22 @@ class Handler(SimpleHTTPRequestHandler):
                     for pid, meta in scanner.PROVIDERS.items()
                 ],
                 "scanning": state["state"] == "running",
+                "can_share": bool(SHARE_ENDPOINT),
+            })
+        if self.path.startswith("/api/share/preview"):
+            # Exactly what pressing share would send, so "see the exact data"
+            # shows the bytes themselves rather than a description of them.
+            if not SHARE_ENDPOINT:
+                return self.send_json({"ok": False, "error": "sharing is not configured"}, 404)
+            if not os.path.exists(DATA):
+                return self.send_json({"ok": False, "error": "no data yet"}, 404)
+            payload = sharer.build(load_data())
+            return self.send_json({
+                "ok": True,
+                "endpoint": SHARE_ENDPOINT,
+                "payload": payload,
+                "summary": sharer.plain_english(payload),
+                "shared": list(share_keys().values()),
             })
         if self.path.startswith("/api/progress"):
             return self.send_json(state)
@@ -126,7 +190,8 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if not self.path.startswith("/api/scan"):
+        if not (self.path.startswith("/api/scan")
+                or self.path.startswith("/api/share")):
             return self.send_json({"ok": False, "error": "unknown endpoint"}, 404)
 
         length = int(self.headers.get("Content-Length") or 0)
@@ -138,6 +203,54 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"ok": False, "error": "bad JSON"}, 400)
         if not isinstance(req, dict):
             return self.send_json({"ok": False, "error": "bad request"}, 400)
+
+        if self.path.startswith("/api/share/delete"):
+            entry = share_keys().get(str(req.get("id") or ""))
+            if not entry:
+                return self.send_json({"ok": False, "error": "no such shared wrap"}, 404)
+            try:
+                post_json(entry["endpoint"].rstrip("/") + "/delete",
+                          {"id": entry["id"], "key": entry["key"]})
+            except Exception as exc:
+                return self.send_json(
+                    {"ok": False, "error": f"could not reach the server: {exc}"}, 502)
+            keys = share_keys()
+            keys.pop(entry["id"], None)
+            with open(KEYS, "w", encoding="utf-8") as fh:
+                json.dump(keys, fh, indent=1)
+            return self.send_json({"ok": True})
+
+        if self.path.startswith("/api/share"):
+            # Nothing is sent that the page has not just shown. The payload is
+            # rebuilt here rather than accepted from the request, so a page
+            # cannot talk this server into uploading something else.
+            if not SHARE_ENDPOINT:
+                return self.send_json({"ok": False, "error": "sharing is not configured"}, 404)
+            if not os.path.exists(DATA):
+                return self.send_json({"ok": False, "error": "no data yet"}, 404)
+            if not req.get("confirm"):
+                return self.send_json({"ok": False, "error": "not confirmed"}, 400)
+            payload = sharer.build(load_data())
+            try:
+                answer = post_json(SHARE_ENDPOINT, payload)
+            except urllib.error.HTTPError as exc:
+                return self.send_json(
+                    {"ok": False, "error": f"the server said {exc.code}"}, 502)
+            except Exception as exc:
+                return self.send_json(
+                    {"ok": False, "error": f"could not reach the server: {exc}"}, 502)
+            if not answer.get("url"):
+                return self.send_json(
+                    {"ok": False, "error": "the server returned no link"}, 502)
+            entry = {
+                "id": str(answer.get("id") or answer["url"].rsplit("/", 1)[-1]),
+                "url": answer["url"],
+                "key": answer.get("key", ""),
+                "endpoint": SHARE_ENDPOINT,
+                "at": dt.datetime.now().isoformat(timespec="seconds"),
+            }
+            remember_key(entry)
+            return self.send_json({"ok": True, **entry})
 
         # Everything below is parsed into typed values; nothing from the
         # request reaches a shell or a path.

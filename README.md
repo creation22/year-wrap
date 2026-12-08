@@ -78,6 +78,31 @@ apart. The scanner writes `wrap-data.json` (for keeping or sharing) and
 `wrap-data.js` (the same payload as a script, so `index.html` also works opened
 straight off the disk, where browsers block `fetch` on `file://`).
 
+## Sharing
+
+Off by default. With no `YEARWRAP_SHARE_URL` set there is no share button and
+the program makes no outbound request at all.
+
+```bash
+python receiver.py --port 8900                      # the other side
+YEARWRAP_SHARE_URL=http://127.0.0.1:8900/api/wrap python serve.py
+```
+
+Press **share my wrap** and a sheet opens before anything moves. It lists what
+goes up and what stays, shows the literal JSON under *see the exact data*, and
+sends only on the press. You get back a link and a key that takes it down again.
+
+What leaves is built by `share.py`, which names every field it may send. A
+whitelist, not a filter: a field added to the scanner later cannot start
+publishing itself. Session ids and timezone offsets are not on the list, so a
+shared wrap cannot be correlated across time or placed on a map. Project names
+are on it, which the sheet says in those words.
+
+`receiver.py` stores each wrap as one JSON file and serves it at `/w/<id>` as
+the same deck in read-only mode. It is a reference, not a service: before it
+faces the internet it wants a rate limit, a size cap at the proxy, a real store
+and a retention policy.
+
 ### Endpoints
 
 | Route | Does |
@@ -86,6 +111,9 @@ straight off the disk, where browsers block `fetch` on `file://`).
 | `POST /api/scan` | start a scan: `{year, redact, subs:{id:usd}}` |
 | `GET /api/progress` | `{state, phase, done, total}` while it runs |
 | `GET /api/data` | the finished payload |
+| `GET /api/share/preview` | the exact bytes a share would send |
+| `POST /api/share` | send them, get a link back |
+| `POST /api/share/delete` | take a shared wrap down |
 
 One scan runs at a time; a second request gets a 409. Request values are parsed
 into typed values and never reach a shell or a path.

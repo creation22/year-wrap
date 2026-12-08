@@ -254,6 +254,67 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .vaxis span{flex:1 1 0;min-width:0;max-width:104px;text-align:center;font-size:11px;color:var(--mute);overflow:hidden}
 .vaxis span.hi{color:var(--blue)}
 
+/* ---------- share sheet ----------
+   A sheet, not a toast: publishing somebody's year is a decision, and a
+   decision wants the page to stop and the thing itself to be readable. */
+.scrim{position:fixed;inset:0;background:rgba(11,11,10,.42);z-index:40;
+  opacity:0;pointer-events:none;transition:opacity .22s ease}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet2{position:fixed;z-index:41;right:0;top:0;bottom:0;width:min(520px,100vw);
+  background:var(--card);border-left:1px solid var(--line);overflow-y:auto;
+  transform:translateX(16px);opacity:0;pointer-events:none;
+  transition:transform .26s var(--ease-out-expo),opacity .2s ease}
+.sheet2.on{transform:none;opacity:1;pointer-events:auto}
+.sheet2 .in{padding:clamp(22px,2.6vw,34px)}
+.sheet2 h2{margin:0;font-size:clamp(21px,1.7vw,26px);font-weight:620;letter-spacing:-.03em}
+.sheet2 .lede{margin:9px 0 0;font-size:13.5px;line-height:1.5;color:var(--mute);max-width:46ch}
+.sheet2 .x{position:absolute;top:14px;right:16px;border:0;background:none;
+  font-size:19px;line-height:1;color:var(--mute);cursor:pointer;padding:6px}
+.sheet2 .x:hover{color:var(--ink)}
+
+.swhat{margin:22px 0 0;border-top:1px solid var(--line)}
+.swhat section{padding:15px 0;border-bottom:1px solid var(--line)}
+.swhat h3{margin:0 0 9px;font-size:11px;font-weight:500;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--mute)}
+.swhat ul{margin:0;padding:0;list-style:none}
+.swhat li{position:relative;padding-left:19px;margin-bottom:5px;font-size:13px;
+  line-height:1.45;color:var(--ink)}
+.swhat li:before{position:absolute;left:0;top:.52em;width:7px;height:1.5px;content:""}
+.swhat .up li:before{background:var(--blue)}
+.swhat .no li:before{background:var(--line)}
+.swhat .no li{color:var(--mute)}
+
+.sheet2 details{margin-top:15px}
+.sheet2 summary{font-size:12.5px;color:var(--blue);cursor:pointer;
+  text-underline-offset:2px}
+.sheet2 pre{margin:11px 0 0;max-height:230px;overflow:auto;background:var(--paper);
+  border:1px solid var(--line);padding:11px 13px;font-size:11px;line-height:1.5;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;
+  word-break:break-word}
+.sheet2 .act{display:flex;gap:10px;align-items:center;margin-top:21px;flex-wrap:wrap}
+.sheet2 .go{border:0;background:var(--ink);color:#fff;font:inherit;font-size:14px;
+  font-weight:500;padding:13px 21px;cursor:pointer;
+  transition:background .16s ease,transform .14s var(--ease-out-quad)}
+.sheet2 .go:hover{background:var(--blue)}
+.sheet2 .go:active{transform:scale(.985)}
+.sheet2 .go[disabled]{opacity:.5;cursor:default;transform:none;background:var(--ink)}
+.sheet2 .quiet{border:1px solid var(--line);background:none;font:inherit;
+  font-size:13px;padding:12px 16px;cursor:pointer;color:var(--ink)}
+.sheet2 .quiet:hover{border-color:var(--ink)}
+.sheet2 .err{margin:13px 0 0;font-size:12.5px;color:var(--blue)}
+
+.slink{margin-top:19px;border:1px solid var(--ink);padding:14px 15px}
+.slink .u{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:13px;color:var(--blue);word-break:break-all}
+.slink .row2{display:flex;gap:9px;margin-top:11px;flex-wrap:wrap}
+.sprev{margin-top:17px;font-size:12px;color:var(--mute)}
+.sprev b{font-weight:500;color:var(--ink)}
+
+.sharebtn{border:1px solid var(--line);background:none;font:inherit;font-size:12.5px;
+  padding:7px 13px;cursor:pointer;color:var(--ink);margin-right:13px;
+  transition:border-color .16s ease}
+.sharebtn:hover{border-color:var(--ink)}
+
 /* ---------- share diagram ----------
    One cell is a third of a percent of the year. Reading across tells you
    which thing is being used and how far it runs before the next one starts,
@@ -486,11 +547,49 @@ document.documentElement.className="anim";</script>
   <span class="brand">Coding Wrap <span id="h-year">2026</span> <i>wrapped.</i></span>
   <span class="sp"></span>
   <span class="count"><b id="c-now">1</b> / <span id="c-all">10</span></span>
+  <button class="sharebtn" id="sharebtn" type="button" hidden>share my wrap</button>
   <span class="nav">
     <button id="prev" type="button" aria-label="Previous card">&#8592;</button>
     <button id="next" type="button" aria-label="Next card">&#8594;</button>
   </span>
 </div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet2" id="sheet" role="dialog" aria-modal="true"
+       aria-labelledby="sh-title" hidden>
+  <button class="x" id="sh-x" type="button" aria-label="Close">&times;</button>
+  <div class="in">
+    <h2 id="sh-title">Share your wrap</h2>
+    <p class="lede">This puts a page on the internet that anyone with the link can
+      read, and leaves a copy on the server that hosts it. Nothing goes until you
+      press the button.</p>
+
+    <div class="swhat">
+      <section><h3>What goes up</h3><ul class="up" id="sh-up"></ul></section>
+      <section><h3>What stays here</h3><ul class="no" id="sh-no"></ul></section>
+    </div>
+
+    <details>
+      <summary>See the exact data</summary>
+      <pre id="sh-json">loading</pre>
+    </details>
+
+    <div class="act">
+      <button class="go" id="sh-go" type="button">create my link</button>
+      <button class="quiet" id="sh-cancel" type="button">not now</button>
+    </div>
+    <p class="err" id="sh-err" hidden></p>
+
+    <div class="slink" id="sh-done" hidden>
+      <a class="u" id="sh-url" href="#" target="_blank" rel="noopener">link</a>
+      <div class="row2">
+        <button class="quiet" id="sh-copy" type="button">copy link</button>
+        <button class="quiet" id="sh-del" type="button">take it down</button>
+      </div>
+    </div>
+    <p class="sprev" id="sh-prev" hidden></p>
+  </div>
+</aside>
 
 <div class="deck" id="deck" tabindex="-1">
 
@@ -1212,7 +1311,7 @@ function render(data){
   /* the standing claims about the tool, then what the last run found */
   var meta=document.getElementById("h-meta");meta.innerHTML="";
   [blank?"reads local session files":compact(T.total)+" tokens counted",
-   "no login","nothing uploaded",
+   "no login",(window.WRAP_SHARED?"shared by its owner":"nothing uploaded unless you share"),
    blank?"about a minute":comma(S.files_scanned||0)+" session files read"
   ].forEach(function(t){
     var sp=el("span");sp.appendChild(el("i"));
@@ -1507,7 +1606,8 @@ function render(data){
 
   document.getElementById("foot").textContent=
     "Year Wrap / generated "+String(data.generated_at||"").replace("T"," ")+
-    (S.files_scanned?" / "+comma(S.files_scanned)+" session files read":"")+" / nothing left this machine";
+    (S.files_scanned?" / "+comma(S.files_scanned)+" session files read":"")+
+    (window.WRAP_SHARED?" / shared by its owner":" / nothing leaves this machine unless you share it");
 
   /* every chart above was just rebuilt, so let the card on screen fill in */
   replay();
@@ -1562,6 +1662,99 @@ document.getElementById("copysum").addEventListener("click",function(){
   ].filter(Boolean).join("\n"));
 });
 
+/* ---------------- sharing ----------------
+   The one path where anything leaves. It is a sheet rather than a one-tap
+   button because publishing a year is a decision: the page stops, says what
+   goes and what does not, shows the literal bytes on request, and sends only
+   after a press. The server rebuilds the payload itself, so nothing here can
+   talk it into sending something the person was not shown. */
+var shEl=document.getElementById("sheet"),scrimEl=document.getElementById("scrim");
+var shBtn=document.getElementById("sharebtn"),shGo=document.getElementById("sh-go");
+var shErr=document.getElementById("sh-err"),shDone=document.getElementById("sh-done");
+var shUrl=document.getElementById("sh-url"),shPrev=document.getElementById("sh-prev");
+var lastShare=null,shOpener=null;
+
+function shOpen(){
+  if(shEl.hidden)shEl.hidden=false;
+  shOpener=document.activeElement;
+  requestAnimationFrame(function(){shEl.classList.add("on");scrimEl.classList.add("on");});
+  document.getElementById("sh-x").focus();
+  loadPreview();
+}
+function shClose(){
+  shEl.classList.remove("on");scrimEl.classList.remove("on");
+  if(shOpener&&shOpener.focus)shOpener.focus();
+}
+function shFail(msg){shErr.textContent=msg||"";shErr.hidden=!msg;}
+
+function loadPreview(){
+  shFail("");
+  fetch("/api/share/preview",{cache:"no-store"})
+    .then(function(r){return r.ok?r.json():Promise.reject(new Error("no preview"))})
+    .then(function(d){
+      if(!d.ok)throw new Error(d.error||"no preview");
+      var up=document.getElementById("sh-up"),no=document.getElementById("sh-no");
+      up.innerHTML="";no.innerHTML="";
+      (d.summary.goes||[]).forEach(function(t){up.appendChild(el("li",null,t));});
+      (d.summary.stays||[]).forEach(function(t){no.appendChild(el("li",null,t));});
+      var json=JSON.stringify(d.payload,null,1);
+      document.getElementById("sh-json").textContent=json;
+      shPrev.hidden=false;
+      shPrev.innerHTML="<b>"+Math.round(json.length/1024)+" KB</b> to "+
+        String(d.endpoint).replace(/^https?:\/\//,"").split("/")[0]+
+        ". You can take it down afterwards.";
+      /* a wrap already shared from this machine can be revoked again */
+      lastShare=(d.shared&&d.shared.length)?d.shared[d.shared.length-1]:null;
+      if(lastShare)showLink(lastShare.url);
+    })
+    .catch(function(e){shFail("Could not read the preview: "+e.message);});
+}
+
+function showLink(url){
+  shDone.hidden=false;shUrl.textContent=url;shUrl.href=url;
+}
+
+shGo.addEventListener("click",function(){
+  shGo.disabled=true;shGo.textContent="sending";shFail("");
+  fetch("/api/share",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({confirm:true})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.ok)throw new Error(d.error||"the server refused it");
+      lastShare=d;showLink(d.url);
+      shGo.textContent="shared";
+    })
+    .catch(function(e){
+      shFail(e.message);shGo.disabled=false;shGo.textContent="create my link";
+    });
+});
+
+document.getElementById("sh-copy").addEventListener("click",function(){
+  copy(this,shUrl.textContent);
+});
+document.getElementById("sh-del").addEventListener("click",function(){
+  if(!lastShare)return;
+  var btn=this;btn.textContent="taking it down";
+  fetch("/api/share/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:lastShare.id})})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.ok)throw new Error(d.error||"could not take it down");
+      shDone.hidden=true;lastShare=null;btn.textContent="take it down";
+      shGo.disabled=false;shGo.textContent="create my link";
+      shFail("");
+    })
+    .catch(function(e){btn.textContent="take it down";shFail(e.message);});
+});
+
+shBtn.addEventListener("click",shOpen);
+document.getElementById("sh-x").addEventListener("click",shClose);
+document.getElementById("sh-cancel").addEventListener("click",shClose);
+scrimEl.addEventListener("click",shClose);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&shEl.classList.contains("on"))shClose();
+});
+
 /* ---------------- running the scan from the page ----------------
    The server exposes /api/scan and /api/progress. When they are missing
    (a static copy of this page), the panel falls back to loading a file. */
@@ -1579,6 +1772,27 @@ function note(text,bad){
 }
 
 function probe(){
+  /* A shared wrap is somebody else's year on a server: it is already here, so
+     there is nothing to scan and nothing to share, and the controls for both
+     would only be buttons that cannot work. */
+  if(window.WRAP_SHARED){
+    /* Second person is wrong here: "your year" and "press run" are addressed
+       to somebody who ran it, and the reader of a shared link did neither. */
+    document.querySelector(".h1").innerHTML=
+      "a year in tokens,<i>counted on one machine.</i>";
+    document.getElementById("pb-lead").textContent="";
+    document.querySelector(".pitchbody").innerHTML=
+      "somebody else's year, counted from the session files their coding tools "+
+      "keep on their own computer, and shared by them on purpose. "+
+      "<b>yours is already on your machine</b>, waiting to be counted.";
+    var mine=el("p","runnote");
+    mine.innerHTML='<a href="https://github.com/creation22/year-wrap" '+
+      'target="_blank" rel="noopener">run your own wrap</a>';
+    runEl.parentNode.insertBefore(mine,runEl);
+    render(window.WRAP_DATA);
+    runEl.hidden=true;
+    return;
+  }
   fetch("/api/status",{cache:"no-store"})
     .then(function(r){return r.ok?r.json():Promise.reject(new Error("no api"))})
     .then(function(st){API=st;setupRun(st);if(st.scanning)watch();})
@@ -1609,6 +1823,9 @@ function setupRun(st){
     return;
   }
   noApiEl.hidden=true;idleEl.hidden=false;optsEl.hidden=false;
+  /* The button appears only where a scan exists to share and a server was
+     configured to take it, so it is never a dead control. */
+  shBtn.hidden=!(st.can_share&&st.has_data);
   yearSel.innerHTML="";
   (st.years||[]).forEach(function(y){
     var o=el("option",null,String(y));o.value=String(y);yearSel.appendChild(o);

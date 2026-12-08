@@ -6,3 +6,5 @@ wrap-data.js
 __pycache__/
 *.pyc
 .DS_Store
+wraps/
+.share-keys.json
