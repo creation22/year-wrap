@@ -142,7 +142,9 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .opts input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 
 .noapi{margin-top:clamp(12px,1.4vw,17px)}
-.noapi .say{margin:0 0 9px;font-size:13.5px;line-height:1.48;color:var(--ink);max-width:54ch}
+.noapi .say{margin:0 0 9px;font-size:13.5px;line-height:1.48;color:var(--mute);max-width:52ch}
+.noapi .say.big{font-size:clamp(16px,1.25vw,19px);line-height:1.4;color:var(--ink);
+  font-weight:500;margin-bottom:11px}
 .noapi .row{display:flex;flex-wrap:wrap;gap:9px;margin:11px 0 9px}
 .noapi .row:empty{display:none}
 .noapi .alt{margin:0;font-size:12.5px;color:var(--mute)}
@@ -620,17 +622,10 @@ document.documentElement.className="anim";</script>
           </p>
 
           <div class="noapi" id="noapi" hidden>
-            <p class="say">A page opened off the disk cannot start anything on your computer,
-              so nothing here can count your year.</p>
-            <p class="say"><b>Double-click <span class="file" id="na-file">run.cmd</span> in the
-              Year Wrap folder.</b> It starts the counter and reopens this deck, already scanning.</p>
-            <div class="row">
-              <button class="btn" id="na-show" type="button" hidden>show my last scan</button>
-            </div>
-            <p class="alt">Prefer a terminal? <code id="na-cmd">python serve.py</code>
-              in that folder does the same thing.
-              <button class="lnk" id="na-copy" type="button">copy</button>
-              &nbsp;&middot;&nbsp; <label for="pick">load a wrap-data.json</label></p>
+            <p class="say big">Double-click <span class="file" id="na-file">run.cmd</span>
+              in the Year Wrap folder.</p>
+            <p class="say">This page cannot count anything by itself. That one file starts
+              the counter and opens your wrap, already scanning.</p>
           </div>
         </div>
 
@@ -1628,9 +1623,6 @@ function readFile(f){
   fr.readAsText(f);
 }
 document.getElementById("pick").addEventListener("change",function(e){readFile(e.target.files[0]);});
-document.getElementById("na-copy").addEventListener("click",function(){
-  copy(this,document.getElementById("na-cmd").textContent);
-});
 document.addEventListener("dragover",function(e){e.preventDefault();document.body.classList.add("dragging");});
 document.addEventListener("dragleave",function(e){if(e.relatedTarget===null)document.body.classList.remove("dragging");});
 document.addEventListener("drop",function(e){
@@ -1815,11 +1807,6 @@ function setupRun(st){
     document.getElementById("na-file").textContent=win?"run.cmd":"run.sh";
     /* there is no run to press in this state, so stop saying there is */
     document.getElementById("pb-lead").textContent="";
-    if(window.WRAP_DATA&&window.WRAP_DATA.totals){
-      var show=document.getElementById("na-show");
-      show.hidden=false;
-      show.addEventListener("click",function(){render(window.WRAP_DATA);go(0,false);});
-    }
     return;
   }
   noApiEl.hidden=true;idleEl.hidden=false;optsEl.hidden=false;
