@@ -126,6 +126,24 @@ saving against API list price is large. The saving against what you actually pai
 can be negative: a heavy flat-rate subscription can still beat a discounted
 per-token rate, and the card says so when it does.
 
+## Motion
+
+Each card plays one entrance the first time it is reached, and then stays put:
+replaying a reveal on every pass turns a flourish into a tic. Bars grow with
+`transform: scaleX/scaleY` rather than `width`/`height`, so a chart of twelve
+rows is a composite-only operation; the column charts draw their grid first,
+then the columns, then count their headline figures up. The year calendar
+fills in as a sweep from January.
+
+Everything is a transition rather than a keyframe, so a reveal caught
+mid-flight interpolates from where it is instead of snapping back. The whole
+system is scoped to a class the document sets on itself while parsing, so a
+page without scripting never hides anything it cannot bring back.
+
+Under `prefers-reduced-motion` the fades that explain what appeared are kept
+and every movement is dropped, including the count-ups, which jump straight to
+their final value.
+
 ## Sharing it
 
 `index.html` is self-contained apart from its data. Opened without

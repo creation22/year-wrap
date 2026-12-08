@@ -29,6 +29,12 @@
   --h0:#e9e9e5; --h1:#d8dcff; --h2:#aab4ff; --h3:#7b88ff; --h4:#4c5cff; --h5:#2a3fff;
 
   --bar:58px;
+
+  /* Asymmetric curves: steep start, long settle. The built-in keywords are
+     too weak at this scale and read as flat. */
+  --ease-out-expo:cubic-bezier(.19,1,.22,1);
+  --ease-out-quad:cubic-bezier(.25,.46,.45,.94);
+
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -89,7 +95,7 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .cbody{margin-top:clamp(16px,2.2vw,26px);flex:0 0 auto}
 
 /* ---------- cover ---------- */
-.cover .sheet{gap:clamp(20px,3vw,34px)}
+.cover .sheet{gap:clamp(18px,2.8vw,32px)}
 .h1{font-size:clamp(32px,6.4vw,74px);line-height:.94;letter-spacing:-.058em;font-weight:620;margin:0;text-wrap:balance}
 .h1 i{display:block;font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.025em;color:var(--blue);font-size:1.06em;line-height:1}
 .strip{display:flex;flex-wrap:wrap;gap:6px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;font-size:13px;color:var(--mute)}
@@ -125,13 +131,28 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .panel{border:1px solid var(--line);padding:16px;margin-top:20px}
 
 /* ---------- vertical bars ---------- */
-.vbars{display:flex;align-items:flex-end;gap:3px;height:clamp(140px,26vh,230px);border-bottom:1px solid var(--line)}
+.vbars{position:relative;display:flex;align-items:flex-end;gap:3px;padding-right:46px;
+  height:clamp(140px,26vh,230px)}
+
+/* A recessive grid: it gives the columns a scale to be read against, and it
+   sits behind them so it never competes with the data. */
+/* The grid is capped to the width the columns actually occupy: a rule that
+   runs on past the last bar reads as an empty category rather than a scale. */
+.vgrid{position:absolute;left:0;right:46px;top:0;bottom:0;pointer-events:none;z-index:0}
+.vgrid .gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--line)}
+/* the baseline belongs to the grid too, so it stops where the columns do */
+.vgrid .gl.base{border-top-style:solid}
+.vgrid .gl span{
+  position:absolute;left:100%;top:-6px;font-size:10px;line-height:1;color:var(--mute);
+  padding-left:8px;letter-spacing:.01em;white-space:nowrap
+}
+.vb{position:relative;z-index:1}
 .vb{flex:1 1 0;min-width:0;max-width:104px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
 .vb i{display:block;background:var(--h2);border-radius:4px 4px 0 0;min-height:2px}
 .vb.hi i{background:var(--blue)}
 .vb:hover i{background:var(--h4)}
 .vb:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.vaxis{display:flex;gap:3px;margin-top:8px}
+.vaxis{display:flex;gap:3px;margin-top:8px;padding-right:46px}
 .vaxis span{flex:1 1 0;min-width:0;max-width:104px;text-align:center;font-size:11px;color:var(--mute);overflow:hidden}
 .vaxis span.hi{color:var(--blue)}
 
@@ -269,18 +290,105 @@ body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
   .sheet{padding:18px 16px}
   .count{display:none}
 }
+/* ---------- motion ----------------------------------------------------
+   One entrance per card, fired when that card becomes the active one and
+   played once, so scrolling back and forth does not replay it. Transitions
+   rather than keyframes throughout: a transition interpolates from wherever
+   the element currently is, so a reveal caught mid-flight stays smooth.
+   Only transform and opacity are animated.
+
+   The whole system is scoped to .anim, which the document sets on itself
+   while parsing. Without scripting nothing is ever hidden. */
+.anim .card .chead,
+.anim .card .cbody>*,
+.anim .card.cover .sheet>*{
+  opacity:0;transform:translateY(9px);
+  transition:opacity .52s var(--ease-out-expo),transform .52s var(--ease-out-expo)
+}
+/* The tail of a card is supporting material: it fades without travelling, so
+   the eye is drawn to the headline and the chart rather than to everything. */
+.anim .card .cbody>*:nth-child(n+4){transform:none}
+.anim .card.live .chead,
+.anim .card.live .cbody>*,
+.anim .card.cover.live .sheet>*{opacity:1;transform:none}
+
+.anim .card.live .chead{transition-delay:30ms}
+.anim .card.live .cbody>*:nth-child(1){transition-delay:150ms}
+.anim .card.live .cbody>*:nth-child(2){transition-delay:225ms}
+.anim .card.live .cbody>*:nth-child(3){transition-delay:285ms}
+.anim .card.live .cbody>*:nth-child(n+4){transition-delay:335ms}
+.anim .card.cover.live .sheet>*:nth-child(1){transition-delay:20ms}
+.anim .card.cover.live .sheet>*:nth-child(2){transition-delay:150ms}
+.anim .card.cover.live .sheet>*:nth-child(3){transition-delay:215ms}
+.anim .card.cover.live .sheet>*:nth-child(n+4){transition-delay:300ms}
+
+/* Bars grow with a transform, never with width or height: scaling is a
+   composite-only operation, so twelve of them at once still hold frame. */
+.anim .hrow .track i{transform:scaleX(0);transform-origin:left center;
+  transition:transform .6s var(--ease-out-expo),background .18s ease}
+.anim .card.live .hrow .track i{transform:scaleX(1);
+  transition-delay:calc(210ms + var(--i,0)*52ms)}
+
+.anim .vb i{transform:scaleY(0);transform-origin:bottom center;
+  transition:transform .64s var(--ease-out-expo),background .18s ease}
+.anim .card.live .vb i{transform:scaleY(1);
+  transition-delay:calc(200ms + var(--i,0)*19ms)}
+
+/* The grid is drawn before the columns arrive, so the scale is already there
+   to read them against. */
+.anim .vgrid .gl{opacity:0;transform:scaleX(.985);transform-origin:left center;
+  transition:opacity .4s ease,transform .5s var(--ease-out-expo)}
+.anim .card.live .vgrid .gl{opacity:1;transform:none;
+  transition-delay:calc(80ms + var(--g,0)*40ms)}
+
+/* The year fills in as a sweep from January rather than all at once. */
+.anim .cal i{opacity:0;transform:scale(.74);
+  transition:opacity .36s ease,transform .42s var(--ease-out-expo)}
+.anim .card.live .cal i{opacity:1;transform:none;
+  transition-delay:calc(140ms + var(--c,0)*7ms)}
+
+.anim .seg{transform:scaleX(0);transform-origin:left center;
+  transition:transform .66s var(--ease-out-expo)}
+.anim .card.live .seg{transform:scaleX(1);transition-delay:230ms}
+
+/* ---------- press and hover ---------- */
+.btn,.nav button{transition:border-color .16s ease,color .16s ease,
+  background-color .16s ease,transform .16s var(--ease-out-quad)}
+.btn:active,.nav button:active:not(:disabled){transform:scale(.97)}
+.hrow{transition:background-color .18s ease}
+.dots button{transition:background-color .18s ease,transform .2s var(--ease-out-quad)}
+@media (hover:hover) and (pointer:fine){
+  /* gated: on touch a tap fires hover, which would leave states stuck on */
+  .dots button:hover{transform:scaleY(1.9)}
+  .nav button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+}
+
 @media (prefers-reduced-motion:reduce){
+  /* Gentler, not absent: the fades that explain what just appeared stay,
+     every movement goes. */
   .deck{scroll-behavior:auto}
-  *{animation-duration:0s!important;transition-duration:0s!important}
+  .anim .card .chead,
+  .anim .card .cbody>*,
+  .anim .card.cover .sheet>*{transform:none;transition:opacity .2s ease}
+  .anim .hrow .track i,.anim .vb i,.anim .seg,
+  .anim .card.live .hrow .track i,.anim .card.live .vb i,
+  .anim .card.live .seg{transform:none;transition:background-color .18s ease}
+  .anim .cal i,.anim .card.live .cal i{transform:none;transition:opacity .2s ease}
+  .anim .vgrid .gl,.anim .card.live .vgrid .gl{transform:none;transition:opacity .2s ease}
+  .btn:active,.nav button:active:not(:disabled){transform:none}
+  .dots button:hover{transform:none}
 }
 </style>
+<script>/* set before first paint: the reveal rules are scoped to .anim, so a
+  page without scripting never hides anything it cannot bring back */
+document.documentElement.className="anim";</script>
 </head>
 <body>
 
 <div class="bar">
   <span class="brand">Coding Wrap <span id="h-year">2026</span> <i>wrapped.</i></span>
   <span class="sp"></span>
-  <span class="count"><b id="c-now">1</b> / <span id="c-all">9</span></span>
+  <span class="count"><b id="c-now">1</b> / <span id="c-all">10</span></span>
   <span class="nav">
     <button id="prev" type="button" aria-label="Previous card">&#8592;</button>
     <button id="next" type="button" aria-label="Next card">&#8594;</button>
@@ -545,11 +653,33 @@ function go(ix,setHash){
   if(setHash)location.hash=cards[ix].dataset.slug;
   mark(ix);
 }
-function motion(){
-  return (window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)?"instant":"smooth";
+function reduced(){
+  return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
+function motion(){
+  return reduced()?"instant":"smooth";
+}
+/* A card animates in the first time it is reached and then stays put:
+   replaying the reveal on every pass would turn a flourish into a tic. */
+function live(ix){
+  var c=cards[ix];
+  if(!c||c.classList.contains("live"))return;
+  c.classList.add("live");
+  countCells(c);
+}
+
+/* After a scan every card holds new nodes, which the browser paints in their
+   finished state. Clearing .live and forcing a reflow before putting it back
+   gives the deck one honest fill-in on the card being looked at. */
+function replay(){
+  [].forEach.call(cards,function(c){c.classList.remove("live");});
+  void deck.offsetWidth;
+  live(active);
+}
+
 function mark(ix){
   active=ix;
+  live(ix);
   nowEl.textContent=ix+1;
   prevBtn.disabled=ix===0;
   nextBtn.disabled=ix===cards.length-1;
@@ -679,7 +809,7 @@ function hbars(host,items,fmt){
   host.innerHTML="";
   if(!items.length){host.appendChild(waiting());return;}
   var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
-  items.forEach(function(it){
+  items.forEach(function(it,ix){
     var row=el("div","hrow");
     var nm=el("div","nm");
     nm.appendChild(el("span",null,it.label));
@@ -687,6 +817,7 @@ function hbars(host,items,fmt){
     row.appendChild(nm);
     var tr=el("div","track"),fill=el("i");
     fill.style.width=Math.max(1.2,it.value/max*100)+"%";
+    row.style.setProperty("--i",ix);
     tr.appendChild(fill);row.appendChild(tr);
     var v=fmt?fmt(it):compact(it.value);
     row.appendChild(el("div","vl",v));
@@ -700,9 +831,27 @@ function vbars(barHost,axisHost,items,unit){
   if(!items.length){barHost.appendChild(waiting());return;}
   var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
   var peak=items.reduce(function(m,i){return i.value>m.value?i:m;},items[0]||{value:0});
-  items.forEach(function(it){
+
+  /* A quarter-step grid, drawn behind the columns, so a bar can be read as a
+     quantity instead of only against its neighbours. */
+  var grid=el("div","vgrid");
+  grid.style.maxWidth=(items.length*104+(items.length-1)*3)+"px";
+  var base=el("div","gl base");
+  base.style.bottom="0";base.style.setProperty("--g",0);
+  grid.appendChild(base);
+  [0.25,0.5,0.75,1].forEach(function(f,gi){
+    var g=el("div","gl");
+    g.style.bottom=(f*100)+"%";
+    g.style.setProperty("--g",gi+1);   /* the scale draws upward from the base */
+    g.appendChild(el("span",null,compact(max*f)));
+    grid.appendChild(g);
+  });
+  barHost.appendChild(grid);
+
+  items.forEach(function(it,ix){
     var b=el("div","vb"+(it===peak?" hi":"")),i=el("i");
     i.style.height=Math.max(2,it.value/max*100)+"%";
+    b.style.setProperty("--i",ix);
     b.appendChild(i);
     hoverable(b,it.label,compact(it.value)+" "+unit+(it.tip?" / "+it.tip:""));
     barHost.appendChild(b);
@@ -733,6 +882,7 @@ function calendar(data,year){
   for(var w=0;w<weeks;w++){
     for(var r=0;r<7;r++){
       var cur=new Date(start.getTime()+(w*7+r)*86400000),c=el("i");
+      c.style.setProperty("--c",w);  /* the year fills in as a sweep from January */
       if(cur.getUTCFullYear()!==y){c.style.background="transparent";host.appendChild(c);continue;}
       var iso=cur.toISOString().slice(0,10),rec=byDay[iso];
       if(nothing||(!rec&&from&&(iso<from||(to&&iso>to)))){
@@ -759,6 +909,44 @@ function calendar(data,year){
     : "<b>"+comma(activeDays)+"</b> day"+(activeDays===1?"":"s")+" of "+y+" have a request on record. "+
     "Each filled square is one day, shaded by how many tokens ran through it. "+
     "Outlined squares fall outside the window still on disk.";
+}
+
+/* Formatters by name, so a cell can say how it wants to be written while
+   it counts. */
+var FMT={usd:usd,pct:pct,compact:compact,comma:comma};
+
+/* Mark a value cell as countable. Only ever called with a real measurement:
+   a placeholder has nothing to count towards. */
+function countable(node,raw,fmt){
+  if(typeof raw==="number"&&isFinite(raw)){
+    node.setAttribute("data-n",raw);
+    node.setAttribute("data-f",fmt||"comma");
+  }
+  return node;
+}
+
+/* Run the count on every marked cell in a card. Cheap: one rAF loop drives
+   them all, and each cell writes only its own text. */
+function countCells(card){
+  var cells=[].slice.call(card.querySelectorAll("[data-n]"));
+  if(!cells.length)return;
+  if(reduced()){
+    cells.forEach(function(n){
+      n.textContent=(FMT[n.getAttribute("data-f")]||comma)(+n.getAttribute("data-n"));
+    });
+    return;
+  }
+  var t0=null,dur=820;
+  function frame(ts){
+    if(t0===null)t0=ts;
+    var p=Math.min(1,(ts-t0)/dur),e=1-Math.pow(1-p,4);
+    cells.forEach(function(n){
+      var f=FMT[n.getAttribute("data-f")]||comma,target=+n.getAttribute("data-n");
+      n.textContent=f(p<1?target*e:target);
+    });
+    if(p<1)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 
 function countUp(node,target){
@@ -831,15 +1019,15 @@ function render(data){
     "</b> words of writing and reasoning.";
 
   var th=document.getElementById("t-ledger");th.innerHTML="";
-  [{v:comma(T.prompts),k:"prompts you typed"},
-   {v:comma(T.requests),k:"requests to a model"},
-   {v:compact(T.output),k:"tokens written back",s:T.thinking?compact(T.thinking)+" of it reasoning":null},
-   {v:comma(T.projects),k:"projects touched",s:T.branches?comma(T.branches)+" git branches":null},
-   {v:comma(T.sessions),k:"sessions opened"},
+  [{v:comma(T.prompts),k:"prompts you typed",n:T.prompts,f:"comma"},
+   {v:comma(T.requests),k:"requests to a model",n:T.requests,f:"comma"},
+   {v:compact(T.output),k:"tokens written back",n:T.output,f:"compact",s:T.thinking?compact(T.thinking)+" of it reasoning":null},
+   {v:comma(T.projects),k:"projects touched",n:T.projects,f:"comma",s:T.branches?comma(T.branches)+" git branches":null},
+   {v:comma(T.sessions),k:"sessions opened",n:T.sessions,f:"comma"},
    {v:ratio(T.requests,T.prompts),k:"requests per prompt",lit:true}
   ].forEach(function(t){
     var c=el("div","tile"+(t.lit?" lit":""));
-    c.appendChild(el("span","v",t.v));
+    c.appendChild(countable(el("span","v",t.v),blank?null:t.n,t.f));
     c.appendChild(el("div","k",t.k));
     if(t.s)c.appendChild(el("div","s",t.s));
     th.appendChild(c);
@@ -887,12 +1075,12 @@ function render(data){
     : "At public API list rates the same traffic would have cost <b>"+usd(M.api_equivalent)+
     "</b>. The subscriptions that actually carried it cost <b>"+usd(M.subscriptions_paid)+"</b>.";
   var mc=document.getElementById("m-money");mc.innerHTML="";
-  [[usd(M.api_equivalent),"at API list prices",false],
-   [usd(M.subscriptions_paid),"paid in subscriptions",false],
+  [[usd(M.api_equivalent),"at API list prices",false,M.api_equivalent,"usd"],
+   [usd(M.subscriptions_paid),"paid in subscriptions",false,M.subscriptions_paid,"usd"],
    [(M.multiple?M.multiple+"x":(blank?ph()+"x":"n/a")),"value per dollar subscribed",true]
   ].forEach(function(c){
     var d=el("div","mcell"+(c[2]?" lit":""));
-    d.appendChild(el("span","v",c[0]));
+    d.appendChild(countable(el("span","v",c[0]),blank?null:c[3],c[4]));
     d.appendChild(el("div","k",c[1]));
     mc.appendChild(d);
   });
@@ -943,12 +1131,14 @@ function render(data){
   var ct=document.getElementById("t-cal");ct.innerHTML="";
   [{v:streakLabel(H),k:"longest unbroken streak",lit:true,
     s:H.streak&&H.streak.start?dateLabel(H.streak.start)+" to "+dateLabel(H.streak.end):null},
-   {v:compact(bd.total),k:"busiest single day",s:bd.date?dateLabel(bd.date)+", "+comma(bd.requests||0)+" requests":null},
-   {v:compact(br.tokens),k:"largest single request",s:br.model||null},
-   {v:compact(none(T.total)?null:T.total/Math.max(1,T.days_active)),k:"tokens on an average active day"}
+   {v:compact(bd.total),k:"busiest single day",n:bd.total,f:"compact",
+    s:bd.date?dateLabel(bd.date)+", "+comma(bd.requests||0)+" requests":null},
+   {v:compact(br.tokens),k:"largest single request",n:br.tokens,f:"compact",s:br.model||null},
+   {v:compact(none(T.total)?null:T.total/Math.max(1,T.days_active)),k:"tokens on an average active day",
+    n:none(T.total)?null:T.total/Math.max(1,T.days_active),f:"compact"}
   ].forEach(function(t){
     var c=el("div","tile"+(t.lit?" lit":""));
-    c.appendChild(el("span","v",t.v));
+    c.appendChild(countable(el("span","v",t.v),blank?null:t.n,t.f));
     c.appendChild(el("div","k",t.k));
     if(t.s)c.appendChild(el("div","s",t.s));
     ct.appendChild(c);
@@ -994,12 +1184,12 @@ function render(data){
       usd(SI.surplus_total)+"</b> rather than <b>"+usd(SI.list_total)+"</b>, a saving of <b>"+usd(SI.saved)+"</b>.";
 
   var sc=document.getElementById("m-surp");sc.innerHTML="";
-  [[usd(SI.list_total),"at API list prices",false],
-   [usd(SI.surplus_total),"through Surplus",false],
-   [(none(SI.share)?ph()+"%":pct(SI.share)),"cut off the bill",true]
+  [[usd(SI.list_total),"at API list prices",false,SI.list_total,"usd"],
+   [usd(SI.surplus_total),"through Surplus",false,SI.surplus_total,"usd"],
+   [(none(SI.share)?ph()+"%":pct(SI.share)),"cut off the bill",true,SI.share,"pct"]
   ].forEach(function(c){
     var d=el("div","mcell"+(c[2]?" lit":""));
-    d.appendChild(el("span","v",c[0]));
+    d.appendChild(countable(el("span","v",c[0]),blank?null:c[3],c[4]));
     d.appendChild(el("div","k",c[1]));
     sc.appendChild(d);
   });
@@ -1052,6 +1242,9 @@ function render(data){
   document.getElementById("foot").textContent=
     "Year Wrap / generated "+String(data.generated_at||"").replace("T"," ")+
     (S.files_scanned?" / "+comma(S.files_scanned)+" session files read":"")+" / nothing left this machine";
+
+  /* every chart above was just rebuilt, so let the card on screen fill in */
+  replay();
 }
 
 /* ---------------- loading your own file ---------------- */
