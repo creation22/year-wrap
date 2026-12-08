@@ -126,6 +126,25 @@ saving against API list price is large. The saving against what you actually pai
 can be negative: a heavy flat-rate subscription can still beat a discounted
 per-token rate, and the card says so when it does.
 
+## The cover, and the share strip
+
+The first card is a landing: the pitch and the run control on the left, a
+preview of your own wrap on the right, stacked like a few cards fanned out.
+The preview is not a mock-up. Before a scan it carries placeholders; after one
+it holds your top project, an era read off the shape of the year, the single
+most striking true fact as a badge, a compressed year heatmap and your
+headline figures.
+
+The models and projects cards each open with a share strip: three hundred
+cells, one per third of a percent of the year, handed out by largest remainder
+so they total exactly three hundred and a real share can never round away to
+nothing. Reading across says which model or repo is in use and how far it runs
+before the next one starts, which a list of bars cannot show at a glance. A
+cell takes its step from the same blue ramp as the bar beneath it, so the
+strip and the list are one system. The deck has no filters, so a category's
+step never moves under it, and every one is named on its own bar: identity is
+never carried by colour alone.
+
 ## Motion
 
 Each card plays one entrance the first time it is reached, and then stays put:
