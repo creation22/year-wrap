@@ -736,6 +736,118 @@ body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
   .btn:active,.nav button:active:not(:disabled){transform:none}
   .dots button:hover{transform:none}
 }
+
+/* ---------- 08: the gold plate ----------
+   The deck is warm paper and electric blue. This one card is the exception,
+   and it is meant to be one: a dark brushed plate for Surplus Intelligence,
+   bright gold at the top of the scale running down to blood gold at the
+   bottom. Almost all of it is a scoped override of the same tokens every
+   other card uses, so the money grid, the bars, the hairlines and the rules
+   take the new palette without a rule of their own.
+   The blue is not thrown away. It stays behind the plate and goes soft as
+   the card arrives: list price out of focus, the gold rate in front. */
+.card[data-slug="surplus"]{
+  --card:#140c08;
+  --paper:#0b0705;
+  --ink:#f7ecd6;
+  --mute:#ac9069;
+  --line:#3c2716;
+  --blue:#e7c279;
+  --tint:#4b2f17;
+  --h0:#2a1b11;
+  --h1:#6d2514; --h2:#914418; --h3:#ba7426; --h4:#dfa63c; --h5:#f4d795;
+  --rest:#3d2b1c;
+  color:var(--ink);
+}
+.card[data-slug="surplus"] .sheet{
+  position:relative;overflow:hidden;isolation:isolate;border-color:#54371d;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,243,214,.021) 0 1px,transparent 1px 4px),
+    radial-gradient(130% 90% at 14% -12%,rgba(231,194,121,.10),transparent 58%),
+    radial-gradient(105% 85% at 106% 112%,rgba(150,32,18,.32),transparent 62%),
+    var(--card);
+}
+.card[data-slug="surplus"] .chead,
+.card[data-slug="surplus"] .cbody{position:relative;z-index:1}
+
+/* the three layers of the arrival: the blue going out of focus, one pass of
+   light across the metal, and the mark settling into the plate */
+.su-fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.su-blue{
+  position:absolute;left:-14%;top:-34%;width:74%;height:132%;
+  background:radial-gradient(50% 50% at 50% 50%,#2a3fff 0%,rgba(42,63,255,.5) 38%,rgba(42,63,255,0) 72%);
+  filter:blur(22px);opacity:.5
+}
+.su-sheen{
+  position:absolute;top:-45%;left:-70%;width:38%;height:190%;
+  background:linear-gradient(90deg,transparent,rgba(255,240,199,.14) 42%,rgba(255,255,255,.06) 58%,transparent);
+  transform:rotate(13deg);opacity:0
+}
+.su-mark{position:absolute;right:clamp(14px,2.6vw,34px);bottom:clamp(14px,2.6vw,34px);width:min(26%,205px);height:auto;opacity:.1}
+.su-badge{width:29px;height:29px;flex:0 0 auto;margin-top:.1em}
+
+/* bars run blood gold at the root to bright gold at the tip, the direction
+   the ramp already runs */
+.card[data-slug="surplus"] .hrow:hover{background:rgba(231,194,121,.06)}
+.card[data-slug="surplus"] .hrow .track i{
+  background:linear-gradient(90deg,#6d2514,#a85f20 48%,#e7c279)
+}
+.card[data-slug="surplus"] .hrow:first-child .track i{
+  box-shadow:0 0 18px -2px rgba(231,194,121,.5)
+}
+.card[data-slug="surplus"] .mcell.lit .v{
+  background:linear-gradient(92deg,#f4d795,#e7c279 40%,#c0631f);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent
+}
+
+.anim .card[data-slug="surplus"] .su-blue{
+  transition:filter 1.6s var(--ease-out-expo),opacity 1.6s var(--ease-out-expo),
+    transform 1.9s var(--ease-out-expo)
+}
+.anim .card[data-slug="surplus"].live .su-blue{
+  filter:blur(80px);opacity:.2;transform:translate3d(-16%,6%,0) scale(1.3)
+}
+.anim .card[data-slug="surplus"] .su-mark{
+  opacity:0;transform:translate3d(14px,14px,0) scale(.97);
+  transition:opacity 1.1s ease .25s,transform 1.4s var(--ease-out-expo) .25s
+}
+.anim .card[data-slug="surplus"].live .su-mark{opacity:.13;transform:none}
+.anim .card[data-slug="surplus"].live .su-sheen{
+  animation:su-sweep 1.9s var(--ease-out-expo) .3s both
+}
+@keyframes su-sweep{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(13deg)}
+  14%{opacity:1}
+  100%{opacity:0;transform:translate3d(430%,0,0) rotate(13deg)}
+}
+
+/* ---------- the sound toggle ---------- */
+.sndbtn{
+  width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;padding:0;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);cursor:pointer
+}
+.sndbtn:hover{border-color:var(--blue);color:var(--blue)}
+.sndbtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sndbtn svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sndbtn .w,.sndbtn .w2,.sndbtn .sl{transition:opacity .18s ease}
+.sndbtn .w2{transition-delay:.04s}
+.sndbtn .sl{opacity:0}
+.sndbtn[aria-pressed="false"]{color:var(--mute)}
+.sndbtn[aria-pressed="false"] .w,.sndbtn[aria-pressed="false"] .w2{opacity:0}
+.sndbtn[aria-pressed="false"] .sl{opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  /* the plate keeps its colour and its soft blue; nothing travels */
+  .anim .card[data-slug="surplus"] .su-blue{
+    filter:blur(80px);opacity:.2;transform:none;transition:opacity .2s ease
+  }
+  .anim .card[data-slug="surplus"].live .su-blue{transform:none}
+  .anim .card[data-slug="surplus"] .su-mark{transform:none;transition:opacity .25s ease}
+  .anim .card[data-slug="surplus"].live .su-sheen{animation:none}
+  .sndbtn .w,.sndbtn .w2,.sndbtn .sl{transition:none}
+}
 </style>
 <script>/* set before first paint: the reveal rules are scoped to .anim, so a
   page without scripting never hides anything it cannot bring back */
@@ -748,6 +860,15 @@ document.documentElement.className="anim";</script>
   <span class="sp"></span>
   <span class="count"><b id="c-now">1</b> / <span id="c-all">10</span></span>
   <button class="sharebtn" id="sharebtn" type="button" hidden>share my wrap</button>
+  <button class="sndbtn" id="sndbtn" type="button" aria-pressed="true"
+    aria-label="Sound on. Turn it off" title="Sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4.2 9.4h3.1L12 5.5v13L7.3 14.6H4.2z"/>
+      <path class="w" d="M15.3 9.6a3.4 3.4 0 0 1 0 4.8"/>
+      <path class="w2" d="M17.8 7.1a6.9 6.9 0 0 1 0 9.8"/>
+      <path class="sl" d="M15.4 9.6l4.9 4.8m0-4.8l-4.9 4.8"/>
+    </svg>
+  </button>
   <span class="nav">
     <button id="prev" type="button" aria-label="Previous card">&#8592;</button>
     <button id="next" type="button" aria-label="Next card">&#8594;</button>
@@ -1000,7 +1121,35 @@ document.documentElement.className="anim";</script>
 
   <section class="card" data-slug="surplus" aria-label="Through Surplus Intelligence">
     <div class="sheet">
-      <div class="chead"><span class="n">08</span><div>
+      <div class="su-fx" aria-hidden="true">
+        <span class="su-blue"></span>
+        <span class="su-sheen"></span>
+        <svg class="su-mark" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="su-gold" x1="0" y1="0" x2="0.25" y2="1">
+            <stop offset="0" stop-color="#f7e5b8"/>
+            <stop offset=".27" stop-color="#dcbb74"/>
+            <stop offset=".51" stop-color="#c49b4e"/>
+            <stop offset=".73" stop-color="#e6cb8d"/>
+            <stop offset="1" stop-color="#b2833a"/>
+          </linearGradient>
+          <pattern id="su-brush" width="4" height="2.4" patternUnits="userSpaceOnUse">
+            <rect width="4" height=".8" fill="#fffaf0" opacity=".055"/>
+            <rect y="1.5" width="4" height=".5" fill="#4a3312" opacity=".045"/>
+          </pattern>
+          <path id="su-s" d="M39.2 6 L85.5 6 Q92 6 88.44 11.44 L70.1 39.49 Q68.46 42 71.46 42 L89 42 Q98 42 93.07 49.53 L65.75 91.32 Q64 94 60.8 94 L14.5 94 Q8 94 11.56 88.56 L29.9 60.51 Q31.54 58 28.54 58 L11 58 Q2 58 6.93 50.47 L34.25 8.68 Q36 6 39.2 6 Z M42.5 44.5 L37.5 44.5 Q35.5 44.5 35.5 46.5 L35.5 53.5 Q35.5 55.5 37.5 55.5 L42.5 55.5 Q44.5 55.5 44.5 57.5 L44.5 62.5 Q44.5 64.5 46.5 64.5 L53.5 64.5 Q55.5 64.5 55.5 62.5 L55.5 57.5 Q55.5 55.5 57.5 55.5 L62.5 55.5 Q64.5 55.5 64.5 53.5 L64.5 46.5 Q64.5 44.5 62.5 44.5 L57.5 44.5 Q55.5 44.5 55.5 42.5 L55.5 37.5 Q55.5 35.5 53.5 35.5 L46.5 35.5 Q44.5 35.5 44.5 37.5 L44.5 42.5 Q44.5 44.5 42.5 44.5 Z"/>
+        </defs>
+          <use href="#su-s" fill="url(#su-gold)"/>
+          <use href="#su-s" fill="url(#su-brush)"/>
+        </svg>
+      </div>
+      <div class="chead"><span class="n">08</span>
+        <svg class="su-badge" viewBox="0 0 100 100" role="img"
+          aria-label="The Surplus Intelligence mark">
+          <use href="#su-s" fill="url(#su-gold)"/>
+          <use href="#su-s" fill="url(#su-brush)"/>
+        </svg>
+        <div>
         <h2>Through <i>Surplus Intelligence.</i></h2>
         <p class="lede" id="l-surp"></p>
       </div></div>
@@ -1106,6 +1255,105 @@ function el(tag,cls,txt){
   return n;
 }
 
+/* ---------------- sound ----------------
+   Every sound here is built on the spot out of oscillators, so the page
+   stays one file with nothing to fetch and nothing to cache. They are
+   short, quiet, and pitched to one scale, so walking the deck plays a line
+   rather than a pile of beeps. No browser will let any of it start before
+   the reader has touched the page, which is the behaviour we want anyway.
+   The toggle in the bar decides the rest, and it is remembered. */
+var SND=(function(){
+  var KEY="yw-sound";
+  var ctx=null,bus=null,on=true,lastTick=0;
+  try{on=localStorage.getItem(KEY)!=="off";}catch(e){}
+  function boot(){
+    if(ctx)return ctx;
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return null;
+    ctx=new AC();
+    bus=ctx.createGain();
+    bus.gain.value=.5;
+    bus.connect(ctx.destination);
+    return ctx;
+  }
+  /* one voice: an oscillator with a struck envelope, which is all a blip
+     needs. Gain never reaches zero because an exponential ramp cannot. */
+  function voice(f,o){
+    o=o||{};
+    if(!on||!boot()||ctx.state!=="running")return;
+    var t=ctx.currentTime+(o.at||0),dur=o.dur||.09,g=o.gain||.06;
+    var osc=ctx.createOscillator(),amp=ctx.createGain();
+    osc.type=o.type||"sine";
+    osc.frequency.setValueAtTime(f,t);
+    if(o.to)osc.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+    amp.gain.setValueAtTime(.0001,t);
+    amp.gain.exponentialRampToValueAtTime(g,t+(o.rise||.006));
+    amp.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    osc.connect(amp);amp.connect(bus);
+    osc.start(t);osc.stop(t+dur+.02);
+  }
+  /* a pentatonic run, so no two cards in a row can sound wrong together */
+  var STEPS=[392,440,494,587,659,784,880,988,1175,1319];
+  return {
+    get on(){return on;},
+    wake:function(){if(on&&boot()&&ctx.state==="suspended")ctx.resume();},
+    set:function(v){
+      on=!!v;
+      try{localStorage.setItem(KEY,on?"on":"off");}catch(e){}
+      if(on){this.wake();voice(784,{dur:.1,gain:.05});voice(1175,{dur:.14,gain:.03,at:.06});}
+    },
+    move:function(ix){
+      var f=STEPS[Math.min(Math.max(ix,0),STEPS.length-1)];
+      voice(f,{type:"triangle",dur:.1,gain:.045});
+      voice(f*2,{dur:.07,gain:.015,at:.012});
+    },
+    tap:function(){voice(660,{type:"triangle",dur:.055,gain:.04,to:520});},
+    tick:function(){
+      var now=Date.now();
+      if(now-lastTick<70)return;
+      lastTick=now;
+      voice(1320,{dur:.035,gain:.012});
+    },
+    ok:function(){voice(784,{dur:.1,gain:.05});voice(1175,{dur:.17,gain:.038,at:.07});},
+    rise:function(){
+      [523,659,784,1047].forEach(function(f,i){
+        voice(f,{dur:.5,gain:.034,at:i*.065});
+      });
+    },
+    /* the gold card is struck metal: partials that are not whole multiples
+       of the root, which is the whole difference between a bell and a beep */
+    gold:function(){
+      [[233,1],[466,.5],[699,.26],[1174,.13]].forEach(function(p,i){
+        voice(p[0],{dur:1.5,gain:.05*p[1],at:i*.008});
+      });
+      voice(1864,{dur:.5,gain:.006,at:.012});
+    }
+  };
+})();
+
+/* The first gesture is the only moment a browser will hand over the audio
+   clock, and a tab coming back from the background can be suspended again,
+   so this listens for the life of the page rather than once. */
+["pointerdown","keydown","touchstart"].forEach(function(ev){
+  document.addEventListener(ev,function(){SND.wake();},{passive:true,capture:true});
+});
+/* Buttons that move the deck are left alone: their card already sounds. */
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(!b||b.id==="sndbtn"||b.closest(".nav")||b.closest(".dots"))return;
+  SND.tap();
+},true);
+(function(){
+  var btn=document.getElementById("sndbtn");
+  if(!btn)return;
+  function paint(){
+    btn.setAttribute("aria-pressed",SND.on?"true":"false");
+    btn.setAttribute("aria-label",SND.on?"Sound on. Turn it off":"Sound off. Turn it on");
+  }
+  paint();
+  btn.addEventListener("click",function(){SND.set(!SND.on);paint();});
+})();
+
 /* ---------------- the deck ---------------- */
 var deck=document.getElementById("deck");
 var cards=[].slice.call(deck.querySelectorAll(".card"));
@@ -1143,6 +1391,8 @@ function live(ix){
   if(!c||c.classList.contains("live"))return;
   c.classList.add("live");
   countCells(c);
+  /* the plate is struck as the sheen crosses it, not as it lands */
+  if(c.dataset.slug==="surplus")setTimeout(function(){SND.gold();},260);
 }
 
 /* After a scan every card holds new nodes, which the browser paints in their
@@ -1155,6 +1405,7 @@ function replay(){
 }
 
 function mark(ix){
+  if(ix!==active)SND.move(ix);
   active=ix;
   live(ix);
   nowEl.textContent=ix+1;
@@ -1285,6 +1536,7 @@ function tipOn(target,title,detail){
   tip.appendChild(el("span","t",title));
   if(detail)tip.appendChild(el("span","d",detail));
   tip.classList.add("on");
+  SND.tick();
   var r=target.getBoundingClientRect(),b=tip.getBoundingClientRect();
   var x=Math.max(8,Math.min(r.left+r.width/2-b.width/2,window.innerWidth-b.width-8));
   var y=r.top-b.height-10;
@@ -2227,6 +2479,7 @@ function render(data){
 
   /* every chart above was just rebuilt, so let the card on screen fill in */
   replay();
+  SND.rise();
 }
 
 /* ---------------- loading your own file ---------------- */
@@ -2829,6 +3082,7 @@ goBtn.addEventListener("click",startScan);
   var t=null;
   function said(word){
     btn.textContent=word;btn.classList.add("done");
+    if(word==="copied")SND.ok();
     if(t)clearTimeout(t);
     t=setTimeout(function(){btn.textContent="copy";btn.classList.remove("done");},1600);
   }
