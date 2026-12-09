@@ -1835,13 +1835,17 @@ function setupRun(st){
     subsEl.appendChild(lab);
   });
   note(st.has_data
-    ? "Last scanned "+String(st.generated_at||"").replace("T"," ")+". Run it again to fill the deck in."
+    ? ""
     : "This reads the session files on this machine and uploads nothing.");
 
   /* Nothing has ever been counted here, so there is no decision to make:
      start. A scan that has already run is left alone, because repeating it on
      every page load would be a minute of work nobody asked for. */
   if(!st.has_data&&!st.scanning)startScan();
+  /* A scan already on disk is drawn at once. The CLI counts first and opens
+     the page afterwards, so this is the common arrival, and without it the
+     deck shows placeholders and asks for a run that has already happened. */
+  else if(st.has_data)loadData(true,!!location.hash);
 }
 
 function startScan(){
@@ -1901,13 +1905,15 @@ function stopWatching(){
   idleEl.hidden=false;progEl.hidden=true;goBtn.disabled=false;
 }
 
-function loadData(quiet){
+function loadData(quiet,keepPlace){
   fetch("/api/data",{cache:"no-store"})
     .then(function(r){return r.ok?r.json():Promise.reject(new Error("no data"));})
     .then(function(data){
       render(data);
       stopWatching();
-      go(0,false);
+      /* The deck is full now, so stop telling the reader to press run. */
+      document.getElementById("pb-lead").textContent="";
+      if(!keepPlace)go(0,false);
       note("Scanned "+String(data.generated_at||"").replace("T"," ")+
            " from "+comma((data.scope||{}).files_scanned||0)+" session files. Nothing was uploaded.");
     })
