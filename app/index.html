@@ -614,7 +614,8 @@ document.documentElement.className="anim";</script>
         <p class="eyebrow"><i class="sq"></i> coding wrap <span id="h-year2">2026</span></p>
         <h1 class="h1">your year in tokens,<i>counted on this machine.</i></h1>
         <p class="pitchbody"><span id="pb-lead">press run. </span>get <b>your totals</b>, <b>your busiest day</b>,
-          <b>your models</b>, your projects, and what the subscriptions covered.</p>
+          <b>your models</b>, your projects, what the subscriptions covered, and what the
+          same year would have cost through Surplus.</p>
 
         <div id="run" hidden>
           <input type="file" id="pick" accept=".json,application/json" hidden>
@@ -800,20 +801,17 @@ document.documentElement.className="anim";</script>
     </div>
   </section>
 
-  <section class="card" data-slug="method" aria-label="How this was counted">
+  <section class="card" data-slug="surplus" aria-label="Through Surplus Intelligence">
     <div class="sheet">
       <div class="chead"><span class="n">08</span><div>
-        <h2>How this was <i>counted.</i></h2>
-        <p class="lede">Every number in this deck comes from session files already on your machine. Nothing is uploaded, and the page reads one JSON file the command writes beside it.</p>
+        <h2>Through <i>Surplus Intelligence.</i></h2>
+        <p class="lede" id="l-surp"></p>
       </div></div>
       <div class="cbody">
-        <p class="cmd"><span class="d">$</span><code id="cmdtext">python wrap.py --year 2026</code></p>
-        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-bottom:22px">
-          <button class="btn" id="copycmd" type="button">copy command</button>
-          <button class="btn" id="copysum" type="button">copy my summary</button>
-        </div>
-        <ol class="steps" id="notes"></ol>
-        <p class="foot" id="foot"></p>
+        <div class="money" id="m-surp"></div>
+        <div class="hbars" id="m-surprov"></div>
+        <p class="verdict" id="surp-verdict"></p>
+        <p class="foot" id="surp-note"></p>
       </div>
     </div>
   </section>
@@ -1017,6 +1015,8 @@ function blank(){
             total:null,requests:null,cost:null,prompts:null,sessions:null,
             days_active:null,projects:null,branches:null,tool_calls:null,cache_hit_rate:null},
     money:{api_equivalent:null,subscriptions_paid:null,multiple:null},
+    surplus:{rows:[],list_total:null,surplus_total:null,saved:null,share:null,
+             subscriptions_paid:null,vs_subscriptions:null,source:null,note:null},
     providers:[],models:[],months:[],days:[],hours:[],weekdays:[],projects:[],tools:[],
     highlights:{busiest_day:null,peak_hour:null,peak_weekday:null,night_share:null,
                 weekend_share:null,thinking_share:null,biggest_request:null,
@@ -1525,35 +1525,50 @@ function render(data){
     return {label:t.name,value:t.count};
   }),function(it){return comma(it.value)+" calls";});
 
-  /* 08 */  /* 09 */
-  document.getElementById("cmdtext").textContent="npx year-wrap --year "+(year||new Date().getFullYear());
-  var notes=document.getElementById("notes");notes.innerHTML="";
-  var items=[
-    "<b>Where the numbers come from.</b> Claude Code writes a usage line per request, Codex a token record per session rollout, OpenCode a token count and real cost per message. All three are read, duplicate request ids dropped, then summed.",
-    "<b>What it cannot see.</b> Only a tool that records its own counts can be counted. Copilot CLI, aider, Cline and Antigravity keep none, so work done there is missing rather than zero.",
-    "<b>The window is shorter than a year.</b> These tools keep only recent sessions, so counting starts at the oldest transcript still on disk.",
-    "<b>List prices, not your bill.</b> Card 02 values the traffic at public per-million API rates, which is not what a subscription charges.",
-    "<b>Cache reads dominate on purpose.</b> Long sessions resend the same context every turn at a fraction of the input rate. It is why the totals reach billions."
-  ];
-  (data.scanner_notes||[]).filter(Boolean).forEach(function(n){
-    items.push("<b>Not everything could be read.</b> "+
-      n.replace(/pip install (\S+)/g,"<code>pip install $1</code>"));
-  });
-  if(H.unpriced_models&&H.unpriced_models.length)
-    items.push("<b>Priced at a fallback rate.</b> No published rate was on file for "+H.unpriced_models.join(", ")+".");
-  var est=(data.providers||[]).filter(function(p){return p.estimated_pricing;}).map(function(p){return p.label;});
-  if(est.length)items.push("<b>Estimated rates.</b> "+est.join(", ")+" is priced from public list rates rather than a first-party table.");
-  items.forEach(function(t,ix){
-    var li=el("li");
-    li.appendChild(el("span","n",("0"+(ix+1)).slice(-2)));
-    var p=el("p");p.innerHTML=t;li.appendChild(p);
-    notes.appendChild(li);
+  /* 08: Surplus resells the SAME models out of bulk and leftover provider
+     quota, so this is a discount on the identical traffic, not a cheaper
+     model. It publishes one headline rate per provider, which is why the
+     saving is computed per provider rather than per model. */
+  var SI=data.surplus||{};
+  document.getElementById("l-surp").innerHTML=blank
+    ? "Surplus Intelligence resells the same models out of bulk and leftover provider quota. This card reprices your year at its rates."
+    : "The same requests, the same models, bought from resold quota instead of at the counter. The year would have cleared at <b>"+
+      usd(SI.surplus_total)+"</b> rather than <b>"+usd(SI.list_total)+"</b>, a saving of <b>"+usd(SI.saved)+"</b>.";
+
+  var sc=document.getElementById("m-surp");sc.innerHTML="";
+  [[usd(SI.list_total),"at API list prices",false,SI.list_total,"usd"],
+   [usd(SI.surplus_total),"through Surplus",false,SI.surplus_total,"usd"],
+   [(none(SI.share)?ph()+"%":pct(SI.share)),"cut off the bill",true,SI.share,"pct"]
+  ].forEach(function(c){
+    var d=el("div","mcell"+(c[2]?" lit":""));
+    d.appendChild(countable(el("span","v",c[0]),blank?null:c[3],c[4]));
+    d.appendChild(el("div","k",c[1]));
+    sc.appendChild(d);
   });
 
-  document.getElementById("foot").textContent=
-    "Year Wrap / generated "+String(data.generated_at||"").replace("T"," ")+
-    (S.files_scanned?" / "+comma(S.files_scanned)+" session files read":"")+
-    (window.WRAP_SHARED?" / shared by its owner":" / nothing leaves this machine unless you share it");
+  hbars(document.getElementById("m-surprov"),(SI.rows||[]).map(function(r){
+    return {label:r.label,
+      sub:r.vendor+", "+pct(r.discount)+" off"+(r.published?"":", site average"),
+      value:r.saved,
+      tip:usd(r.list)+" becomes "+usd(r.surplus)};
+  }),function(it){return usd(it.value)+" saved";});
+
+  /* The honest comparison is against what was actually paid, not against list
+     price, and at a heavy-subscription year it can go the other way. */
+  var vs=SI.vs_subscriptions;
+  var verdict=document.getElementById("surp-verdict");
+  verdict.innerHTML=blank
+    ? ""
+    : none(vs)?"":(vs>0
+      ? "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid, Surplus still comes in <b>"+
+        usd(vs)+"</b> under."
+      : "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid in subscriptions, Surplus would have cost <b>"+
+        usd(-vs)+"</b> more. The discount is real; at this volume the flat subscription is simply the better deal.");
+  verdict.hidden=!verdict.innerHTML;
+
+  document.getElementById("surp-note").textContent=blank
+    ? "Discount rates are the headline figure Surplus publishes per provider."
+    : (SI.note||"")+" Rates from "+(SI.source||"the Surplus site")+", and they move with the market.";
 
   /* every chart above was just rebuilt, so let the card on screen fill in */
   replay();
@@ -1587,24 +1602,6 @@ function copy(btn,text){
   if(!navigator.clipboard){flash("copy unavailable");return;}
   navigator.clipboard.writeText(text).then(function(){flash("copied");},function(){flash("copy blocked");});
 }
-document.getElementById("copycmd").addEventListener("click",function(){
-  copy(this,document.getElementById("cmdtext").textContent);
-});
-document.getElementById("copysum").addEventListener("click",function(){
-  if(!D)return;
-  var T=D.totals,S=D.scope||{},H=D.highlights||{};
-  copy(this,[
-    "Coding Wrap "+(Array.isArray(S.years)?S.years[0]:""),
-    compact(T.total)+" tokens ("+comma(T.total)+")",
-    comma(T.requests)+" requests from "+comma(T.prompts)+" prompts",
-    comma(T.days_active)+" active days, longest streak "+streakLabel(H),
-    pct(T.cache_hit_rate)+" served from cache",
-    usd(D.money.api_equivalent)+" at API list prices vs "+usd(D.money.subscriptions_paid)+" in subscriptions"+
-      (D.money.multiple?" ("+D.money.multiple+"x)":""),
-    (D.models&&D.models[0]?"Top model: "+D.models[0].name:"")
-  ].filter(Boolean).join("\n"));
-});
-
 /* ---------------- sharing ----------------
    The one path where anything leaves. It is a sheet rather than a one-tap
    button because publishing a year is a decision: the page stops, says what

@@ -10,7 +10,7 @@ npx year-wrap
 That is the whole thing. It scans, opens your browser, and fills in a deck of
 nine cards: totals, what the same traffic would have cost at API list prices,
 month bars, an hour-of-day clock, a day calendar with streaks, models,
-projects, and tools.
+projects, tools, and a comparison against Surplus Intelligence pricing.
 
 Nothing is uploaded. The scan makes no network calls at all, and the server it
 starts binds to localhost.
