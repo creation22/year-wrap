@@ -4,7 +4,7 @@
   "description": "Count the tokens your AI coding tools spent this year, from the session files already on your machine. Nothing is uploaded.",
   "type": "module",
   "bin": {
-    "year-wrap": "./bin/year-wrap.js"
+    "year-wrap": "bin/year-wrap.js"
   },
   "main": "./src/core.js",
   "exports": {
