@@ -27,6 +27,9 @@
 
   /* sequential blue ramp, light to dark, monotonic in luminance */
   --h0:#e9e9e5; --h1:#d8dcff; --h2:#aab4ff; --h3:#7b88ff; --h4:#4c5cff; --h5:#2a3fff;
+  /* the leftovers: one step darker than an empty track, so the share that
+     is not any one model still reads as a quantity */
+  --rest:#c9c9c2;
 
   --bar:58px;
 
@@ -175,10 +178,13 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 
 /* The card people actually send. It has to read at thumbnail size in a feed,
    so the year's work is the backdrop rather than another chart below. */
-.shotwrap{display:flex;justify-content:center;margin-bottom:22px}
+.shotwrap{display:flex;justify-content:center;margin-bottom:16px}
+/* The card is a fixed design. On a short window it is scaled down as one
+   piece rather than reflowed, so it keeps the proportions it exports with. */
+.shot{zoom:var(--fit,1)}
 .shot{width:100%;max-width:460px;border:1px solid var(--line);background:var(--card);
   overflow:hidden;box-shadow:0 1px 2px rgba(11,11,10,.04),0 12px 32px -18px rgba(42,63,255,.3)}
-.shot-banner{position:relative;padding:15px 24px 12px;min-height:94px;overflow:hidden;
+.shot-banner{position:relative;padding:13px 24px 11px;min-height:86px;overflow:hidden;
   background:linear-gradient(170deg,#f7f8ff 0%,#eef0ff 48%,#fdfdfc 100%);
   border-bottom:1px solid var(--line)}
 /* fixed squares, not stretched ones: the shape has to stay legible as a
@@ -209,26 +215,26 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .shot-mark{width:7px;height:7px;background:var(--blue);flex:none}
 .shot-kicker{flex:1}
 .shot-year{font-variant-numeric:tabular-nums}
-.shot-days{position:relative;margin:48px 0 0;font-size:11.5px;color:var(--mute);
+.shot-days{position:relative;margin:42px 0 0;font-size:11.5px;color:var(--mute);
   text-shadow:0 1px 6px rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.75)}
 .shot-days b{color:var(--ink);font-weight:560}
-.shot-main{padding:17px 24px 17px}
+.shot-main{padding:15px 24px 15px}
 .shot-who{margin:0;font-family:var(--serif);font-style:italic;font-size:21px;
   color:var(--blue);line-height:1.1}
 .shot-big{position:relative;margin:5px 0 0;font-weight:620;
   font-size:clamp(34px,5.4vw,46px);letter-spacing:-.05em;line-height:1}
 .shot-big .shot-unit{font-weight:400;font-size:14px;color:var(--mute);
   letter-spacing:0;margin-left:9px}
-.shot-months{display:flex;align-items:flex-end;gap:3px;height:26px;margin:13px 0 0}
+.shot-months{display:flex;align-items:flex-end;gap:3px;height:23px;margin:11px 0 0}
 .shot-months i{flex:1;background:var(--h3);border-radius:1px 1px 0 0;min-height:3px;
   transition:height .5s cubic-bezier(.19,1,.22,1)}
 .shot-months i.top{background:var(--blue);box-shadow:0 0 12px rgba(42,63,255,.45)}
-.shot-rows{list-style:none;margin:13px 0 0;padding:0;border-top:1px solid var(--line)}
-.shot-rows li{display:flex;justify-content:space-between;gap:14px;padding:7px 0;
+.shot-rows{list-style:none;margin:11px 0 0;padding:0;border-top:1px solid var(--line)}
+.shot-rows li{display:flex;justify-content:space-between;gap:14px;padding:5.5px 0;
   border-bottom:1px solid var(--line);font-size:13.5px}
 .shot-rows li span:first-child{color:var(--mute)}
 .shot-rows li b{font-weight:560}
-.shot-split{display:flex;height:6px;margin:11px 0 0;gap:2px}
+.shot-split{display:flex;height:6px;margin:9px 0 0;gap:2px}
 .shot-split i{display:block;height:100%}
 .mk{width:12px;height:12px;flex:none;fill:currentColor;margin-right:7px;
   vertical-align:-1px;opacity:.78}
@@ -236,7 +242,7 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
   opacity:.4;margin-right:8px;vertical-align:0}
 .named{display:inline-flex;align-items:center;min-width:0}
 .named .mk{opacity:.8}
-.shot-foot{margin:10px 0 0;font-size:11.5px;color:var(--mute)}
+.shot-foot{margin:8px 0 0;font-size:11.5px;color:var(--mute)}
 .sharebar{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch}
 .userin{display:flex;align-items:center;border:1px solid var(--line);background:var(--card);
   padding-left:12px;color:var(--mute);font-size:13px}
@@ -484,6 +490,45 @@ tbody tr:last-child td{border-bottom:0}
 .verdict b{font-weight:620}
 .foot{margin-top:18px;color:var(--mute);font-size:12.5px}
 
+/* ---------- the year as an area, the day as a dial ---------- */
+.area{margin-bottom:22px}
+.area svg{display:block;width:100%;height:auto}
+.area .gl{stroke:var(--line);stroke-width:1}
+.area .gt{fill:var(--mute);font-size:9px;font-family:var(--sans)}
+.area .ln{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;
+  stroke-linecap:round}
+.area .dot{fill:var(--card);stroke:var(--blue);stroke-width:2}
+.area .peak{fill:var(--blue);stroke:var(--card);stroke-width:2.5;
+  filter:drop-shadow(0 0 7px rgba(42,63,255,.65))}
+.area .lab{fill:var(--mute);font-size:10.5px;font-family:var(--sans)}
+.area .lab.on{fill:var(--ink);font-weight:560}
+.area .peaknote{fill:var(--blue);font-size:10.5px;font-weight:560;font-family:var(--sans)}
+
+.clockwrap{display:flex;justify-content:center;margin-bottom:22px}
+.clock{width:100%;max-width:420px}
+.clock svg{display:block;width:100%;height:auto;overflow:visible}
+.clock .ring{fill:none;stroke:var(--line);stroke-width:1}
+.clock .face{stroke:var(--h0)}
+.clock .sp{stroke-linecap:round;transition:opacity .16s ease}
+.clock .sp:hover{opacity:.72}
+.clock .hr{fill:var(--mute);font-size:9.5px;font-family:var(--sans)}
+.clock .mid1{fill:var(--ink);font-size:21px;font-weight:620;font-family:var(--sans);
+  letter-spacing:-.03em}
+.clock .mid2{fill:var(--mute);font-size:9.5px;font-family:var(--sans)}
+.clock .glow{filter:drop-shadow(0 0 9px rgba(42,63,255,.6))}
+
+/* the ghost: the chart's own shape, drained of colour and of every figure */
+.ghnote{fill:var(--mute);font-size:11.5px;font-family:var(--sans)}
+.area svg.gh .fl{opacity:.26}
+.area svg.gh .ln{stroke:rgba(11,11,10,.14)}
+.area svg.gh .dot,.area svg.gh .peak{fill:var(--card);stroke:rgba(11,11,10,.14);
+  stroke-width:1.5;filter:none}
+.area svg.gh .lab{fill:rgba(11,11,10,.3)}
+.clock svg.gh .ring{stroke:rgba(11,11,10,.08)}
+.clock svg.gh .hr{fill:rgba(11,11,10,.3)}
+.clock svg.gh .mid1{fill:rgba(11,11,10,.2)}
+.clock svg.gh .mid2{fill:rgba(11,11,10,.32)}
+
 /* ---------- dots ---------- */
 .deckbar{
   flex:0 0 auto;display:flex;align-items:center;height:46px;
@@ -641,6 +686,24 @@ body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
   transition:transform .66s var(--ease-out-expo)}
 .anim .card.live .seg{transform:scaleX(1);transition-delay:230ms}
 
+/* The line draws itself left to right and the points land behind it, so the
+   year is read in the order it happened. The dial grows outward from the hub,
+   one hour behind the next, fast enough that 24 of them still read as one
+   gesture. */
+.anim .area .ln{stroke-dasharray:var(--len,1400);stroke-dashoffset:var(--len,1400)}
+.anim .card.live .area .ln{stroke-dashoffset:0;
+  transition:stroke-dashoffset .85s var(--ease-out-expo) .16s}
+.anim .area .fl{opacity:0}
+.anim .card.live .area .fl{opacity:1;transition:opacity .5s ease .45s}
+.anim .area .dot,.anim .area .peak{opacity:0}
+.anim .card.live .area .dot,.anim .card.live .area .peak{opacity:1;
+  transition:opacity .28s ease calc(400ms + var(--i,0)*55ms)}
+.anim .area .peaknote{opacity:0}
+.anim .card.live .area .peaknote{opacity:1;transition:opacity .35s ease .86s}
+.anim .clock .sp{stroke-dashoffset:1}
+.anim .card.live .clock .sp{stroke-dashoffset:0;
+  transition:stroke-dashoffset .46s var(--ease-out-expo) calc(130ms + var(--i,0)*22ms)}
+
 /* ---------- press and hover ---------- */
 .btn,.nav button{transition:border-color .16s ease,color .16s ease,
   background-color .16s ease,transform .16s var(--ease-out-quad)}
@@ -665,6 +728,9 @@ body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
   .anim .card.live .hrow .track i,.anim .card.live .vb i,
   .anim .card.live .seg{transform:none;transition:background-color .18s ease}
   .anim .cal i,.anim .card.live .cal i{transform:none;transition:opacity .2s ease}
+  .anim .clock .sp,.anim .card.live .clock .sp{transform:none;
+    stroke-dasharray:none;stroke-dashoffset:0}
+  .anim .area .ln,.anim .card.live .area .ln{stroke-dasharray:none;stroke-dashoffset:0}
   .anim .waffle i,.anim .card.live .waffle i{transform:none;transition:opacity .2s ease}
   .anim .vgrid .gl,.anim .card.live .vgrid .gl{transform:none;transition:opacity .2s ease}
   .btn:active,.nav button:active:not(:disabled){transform:none}
@@ -851,8 +917,7 @@ document.documentElement.className="anim";</script>
         <p class="lede" id="l-month"></p>
       </div></div>
       <div class="cbody">
-        <div class="vbars" id="v-month"></div>
-        <div class="vaxis" id="a-month"></div>
+        <div class="area" id="v-month"></div>
         <details>
           <summary>monthly totals</summary>
           <div class="tscroll"><table id="tb-month"></table></div>
@@ -868,8 +933,7 @@ document.documentElement.className="anim";</script>
         <p class="lede" id="l-clock"></p>
       </div></div>
       <div class="cbody">
-        <div class="vbars" id="v-hour"></div>
-        <div class="vaxis" id="a-hour"></div>
+        <div class="clockwrap"><div class="clock" id="v-hour"></div></div>
         <details>
           <summary>tokens by hour</summary>
           <div class="tscroll"><table id="tb-hour"></table></div>
@@ -1193,7 +1257,26 @@ function fromHash(){
 window.addEventListener("hashchange",function(){go(fromHash(),false);});
 window.addEventListener("resize",function(){
   deck.scrollTo({left:cards[active].offsetLeft-deck.offsetLeft,behavior:"instant"});
+  fitShot();
 });
+
+/* The share card is a fixed design: the picture it exports has one set of
+   proportions, and the page should show that, not a reflowed version of it.
+   On a window too short to hold it, the whole card shrinks as one piece until
+   it fits, down to a floor past which it would stop being readable. */
+function fitShot(){
+  var shot=document.querySelector(".shot");
+  if(!shot)return;
+  var card=shot.closest(".card"),sheet=shot.closest(".sheet");
+  if(!card||!sheet)return;
+  shot.style.setProperty("--fit",1);
+  /* The sheet stretches to fill a tall card, so its height cannot say how much
+     room is spare. What the card overflows by can. */
+  var over=card.scrollHeight-card.clientHeight;
+  if(over<=0)return;
+  var want=(shot.offsetHeight-over-1)/shot.offsetHeight;
+  shot.style.setProperty("--fit",Math.max(.68,Math.floor(want*1000)/1000));
+}
 
 /* ---------------- tooltip ---------------- */
 var tip=document.getElementById("tip");
@@ -1283,7 +1366,7 @@ function pickTop(list,n){
    never changes under it, and every one is named on the bar directly below:
    identity is never carried by colour alone. */
 var RAMP=["var(--h5)","var(--h4)","var(--h3)","var(--h2)","var(--h1)"];
-var REST="var(--h0)";
+var REST="var(--rest)";
 
 /* Cells are handed out by largest remainder, so they total exactly CELLS and
    a category with a real share can never round away to nothing. */
@@ -1316,11 +1399,25 @@ function waffle(host,cap,items,unitText){
    Built once and kept, because the picture the reader copies has to be drawn
    from exactly what they are looking at. */
 var CARD=null;
+/* What period the figures cover, said the same way everywhere. The scan reads
+   whatever is on disk, so the honest label is the span the files actually
+   span: one year names itself, several are given as a range. */
+function spanLabel(S){
+  S=S||{};
+  var a=String(S.first_activity||"").slice(0,4),b=String(S.last_activity||"").slice(0,4);
+  if(!a&&!b){
+    if(Array.isArray(S.years)&&S.years.length)
+      return S.years.length>1?S.years[0]+"-"+S.years[S.years.length-1]:String(S.years[0]);
+    return S.years&&S.years!=="all"?String(S.years):"";
+  }
+  if(!a)a=b;
+  if(!b)b=a;
+  return a===b?a:a+"-"+b;
+}
+
 function cardModel(data,blank){
   var S=data.scope||{},T=data.totals||{},H=data.highlights||{};
-  var year=Array.isArray(S.years)
-    ? (S.years.length>1?"all time":String(S.years[0]||""))
-    : (S.years==="all"?"all time":String(S.years||""));
+  var year=spanLabel(S);
 
   /* one column per week, seven rows, the shape everybody already reads */
   var byDay={},vals=[];
@@ -1450,6 +1547,134 @@ function hbars(host,items,fmt){
     hoverable(row,it.label,v+(it.tip?" / "+it.tip:""));
     host.appendChild(row);
   });
+}
+
+var SVGNS="http://www.w3.org/2000/svg";
+function sv(tag,attrs){
+  var n=document.createElementNS(SVGNS,tag);
+  for(var k in attrs)if(attrs.hasOwnProperty(k))n.setAttribute(k,attrs[k]);
+  return n;
+}
+
+/* The year as a filled area. Months are a continuous stretch of time, so the
+   shape between the line and the floor is the honest reading of it: a column
+   per month invites comparing two bars that are really one run. */
+/* Before a scan there is nothing to plot, but an empty box says less than the
+   shape the card is about to hold. The chart is drawn as a ghost: the right
+   form, no figures, nothing that could be mistaken for a reading. */
+function area(host,items,unit){
+  host.innerHTML="";
+  var ghost=!items.length;
+  if(ghost)items=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+    .map(function(m,i){return {label:m,short:m,
+      value:28+22*Math.sin(i/1.7)+14*Math.sin(i/0.8)};});
+  var W=720,H=256,L=46,R=16,Tp=44,B=32;
+  var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
+  var svg=sv("svg",{class:"area"+(ghost?" gh":""),viewBox:"0 0 "+W+" "+H,role:"img",
+    "aria-label":ghost?"Tokens by month, waiting for a scan":"Tokens by month"});
+
+  var grad=sv("linearGradient",{id:"areafill",x1:"0",y1:"0",x2:"0",y2:"1"});
+  [[0,"rgba(42,63,255,.30)"],[.55,"rgba(42,63,255,.10)"],[1,"rgba(42,63,255,0)"]]
+    .forEach(function(st){
+      grad.appendChild(sv("stop",{offset:st[0],"stop-color":st[1]}));
+    });
+  var defs=sv("defs");defs.appendChild(grad);svg.appendChild(defs);
+
+  function X(i){return items.length<2?L+(W-L-R)/2:L+i*(W-L-R)/(items.length-1);}
+  function Y(v){return Tp+(1-v/max)*(H-Tp-B);}
+
+  /* The top rule carries no figure: the peak prints its own, and two copies
+     of the same number on one line is noise. */
+  [0,.25,.5,.75,1].forEach(function(f){
+    var y=Y(max*f);
+    svg.appendChild(sv("line",{class:"gl",x1:L,y1:y,x2:W-R,y2:y}));
+    if(f===1||ghost)return;
+    var t=sv("text",{class:"gt",x:L-8,y:y+3,"text-anchor":"end"});
+    t.textContent=f?compact(max*f):"0";
+    svg.appendChild(t);
+  });
+
+  var d="",dl="";
+  items.forEach(function(it,i){
+    var x=X(i),y=Y(it.value);
+    d+=(i?"L":"M")+x+" "+y;
+    dl+=(i?"L":"M")+x+" "+y;
+  });
+  svg.appendChild(sv("path",{class:"fl",d:d+"L"+X(items.length-1)+" "+Y(0)+"L"+X(0)+" "+Y(0)+"Z",
+    fill:"url(#areafill)"}));
+  var ln=sv("path",{class:"ln",d:dl});
+  svg.appendChild(ln);
+
+  var peak=ghost?null:items.reduce(function(a,b){return b.value>a.value?b:a;},items[0]);
+  items.forEach(function(it,i){
+    var x=X(i),y=Y(it.value),isPeak=it===peak;
+    var c=sv("circle",{class:isPeak?"peak":"dot",cx:x,cy:y,r:isPeak?5:3.5});
+    c.style.setProperty("--i",i);
+    svg.appendChild(c);
+    if(!ghost)hoverable(c,it.label,compact(it.value)+" "+unit+(it.tip?" / "+it.tip:""));
+    var lb=sv("text",{class:"lab"+(isPeak?" on":""),x:x,y:H-10,"text-anchor":"middle"});
+    lb.textContent=it.short||it.label;
+    svg.appendChild(lb);
+    if(isPeak){
+      /* Tp leaves room, so the figure always sits above its point. */
+      var pn=sv("text",{class:"peaknote",x:x,y:y-14,"text-anchor":"middle"});
+      pn.textContent=compact(it.value);
+      svg.appendChild(pn);
+    }
+  });
+  if(ghost)svg.appendChild(Object.assign(sv("text",{class:"ghnote",x:W/2,y:Tp+92,
+    "text-anchor":"middle"}),{textContent:"Runs after the scan."}));
+  host.appendChild(svg);
+  /* the drawn length has to be the path's own, or the line starts part-drawn */
+  if(ln.getTotalLength)ln.style.setProperty("--len",Math.ceil(ln.getTotalLength()));
+}
+
+/* The day is a circle, so the hours are drawn as one. A bar chart of 24
+   columns makes midnight and 11pm the far ends of a line when they are an
+   hour apart. */
+function dial(host,items,unit){
+  host.innerHTML="";
+  var ghost=!items.length;
+  if(ghost)items=Array.apply(null,{length:24}).map(function(_,i){
+    return {label:i+"",value:34+20*Math.sin((i-4)/3.8)};});
+  var S=380,C=S/2,R0=70,R1=150;
+  var max=items.reduce(function(m,i){return Math.max(m,i.value);},0)||1;
+  var svg=sv("svg",{class:"clock"+(ghost?" gh":""),viewBox:"0 0 "+S+" "+S,role:"img",
+    "aria-label":ghost?"Tokens by hour, waiting for a scan":"Tokens by hour of the day"});
+  svg.appendChild(sv("circle",{class:"ring",cx:C,cy:C,r:R0-9}));
+  svg.appendChild(sv("circle",{class:"ring face",cx:C,cy:C,r:R1+7}));
+
+  var peak=ghost?null:items.reduce(function(a,b){return b.value>a.value?b:a;},items[0]);
+  var step=360/items.length;
+  items.forEach(function(it,i){
+    var a=(i*step-90)*Math.PI/180;
+    var len=R0+(it.value/max)*(R1-R0);
+    var x1=C+Math.cos(a)*R0,y1=C+Math.sin(a)*R0;
+    var x2=C+Math.cos(a)*len,y2=C+Math.sin(a)*len;
+    var q=it.value/max;
+    var col=ghost?"rgba(11,11,10,.08)"
+      :q>=.85?"var(--h5)":q>=.6?"var(--h4)":q>=.38?"var(--h3)":q>=.18?"var(--h2)":"var(--h1)";
+    var sp=sv("line",{class:"sp"+(it===peak?" glow":""),x1:x1,y1:y1,x2:x2,y2:y2,
+      stroke:col,"stroke-width":8.5,pathLength:1,"stroke-dasharray":1});
+    sp.style.setProperty("--i",i);
+    svg.appendChild(sp);
+    if(!ghost)hoverable(sp,it.label,compact(it.value)+" "+unit);
+  });
+
+  [[0,"12am"],[6,"6am"],[12,"12pm"],[18,"6pm"]].forEach(function(m){
+    var a=(m[0]*step-90)*Math.PI/180,r=R1+21;
+    var t=sv("text",{class:"hr",x:C+Math.cos(a)*r,y:C+Math.sin(a)*r+3,
+      "text-anchor":"middle"});
+    t.textContent=m[1];
+    svg.appendChild(t);
+  });
+
+  var t1=sv("text",{class:"mid1",x:C,y:C-1,"text-anchor":"middle"});
+  t1.textContent=ghost?"--:--":peak.label;
+  var t2=sv("text",{class:"mid2",x:C,y:C+16,"text-anchor":"middle"});
+  t2.textContent=ghost?"runs after the scan":"your loudest hour";
+  svg.appendChild(t1);svg.appendChild(t2);
+  host.appendChild(svg);
 }
 
 function vbars(barHost,axisHost,items,unit){
@@ -1655,7 +1880,7 @@ function render(data){
   var blank=data.blank===true;
   phi=0;
 
-  var year=Array.isArray(S.years)?S.years[0]:(S.first_activity||"").slice(0,4);
+  var year=spanLabel(S);
   document.getElementById("h-year").textContent=year||"";
   document.getElementById("h-year2").textContent=year||"";
   document.title="Year Wrap "+(year||"");
@@ -1827,7 +2052,7 @@ function render(data){
     ? "Which month ran hottest, and by how much."
     : "<b>"+peakM.label+"</b> was the heaviest month at <b>"+compact(peakM.value)+"</b> tokens"+
     (mrows.length>1?", about "+(peakM.value/(T.total/mrows.length)).toFixed(1)+" times an average month in this window.":".");
-  vbars(document.getElementById("v-month"),document.getElementById("a-month"),mrows,"tokens");
+  area(document.getElementById("v-month"),mrows,"tokens");
   table(document.getElementById("tb-month"),["month","tokens","requests","at list price"],
     (data.months||[]).map(function(m){var p=m.name.split("-");
       return [MON[+p[1]-1]+" "+p[0],comma(m.total),comma(m.requests),usd(m.cost)];}));
@@ -1843,7 +2068,7 @@ function render(data){
     "</b> of the year's tokens went between midnight and six, and <b>"+pct(H.weekend_share)+
     "</b> of them on a Saturday or Sunday"+
     (H.peak_weekday!==null&&H.peak_weekday!==undefined?". "+DOW[H.peak_weekday]+" is your heaviest weekday.":".");
-  vbars(document.getElementById("v-hour"),document.getElementById("a-hour"),hrows,"tokens");
+  dial(document.getElementById("v-hour"),hrows,"tokens");
   table(document.getElementById("tb-hour"),["hour","tokens","requests","share of year"],
     (data.hours||[]).map(function(h){return [hourLabel(+h.name),comma(h.total),comma(h.requests),
       pct(h.total/Math.max(1,T.total),2)];}));
@@ -1998,6 +2223,7 @@ function render(data){
   if(!getHandle()&&data.handle)setHandle(data.handle);
   paintHandle();
   noteLink();
+  fitShot();
 
   /* every chart above was just rebuilt, so let the card on screen fill in */
   replay();
@@ -2094,17 +2320,15 @@ function cardImage(){
       if(g.filter!==undefined)g.filter="none";
       g.restore();
 
-      /* the year of squares, thinning out to the left the way it does on screen */
+      /* The year of squares, drawn flat. The page does not fade it, and the
+         picture has to be the thing the page showed. */
       var gw=W-PAD*2,cols=CARD.weeks,gap=2;
       var cw=(gw-(cols-1)*gap)/cols,ch=4,gy=29;
       CARD.cells.forEach(function(c,i){
         var col=Math.floor(i/7),row=i%7;
-        var fade=Math.min(1,.25+(col/cols)*1.9);
-        g.globalAlpha=fade*.95;
-        g.fillStyle=c.step?STEPS[c.step]:(c.off?"rgba(11,11,10,.035)":STEPS[0]);
+        g.fillStyle=c.step?STEPS[c.step]:(c.off?"rgba(11,11,10,.035)":"rgba(11,11,10,.055)");
         g.fillRect(PAD+col*(cw+gap),gy+row*(ch+gap),cw,ch);
       });
-      g.globalAlpha=1;
 
       g.fillStyle=BLUE;g.fillRect(PAD,18,7,7);
     }
@@ -2628,6 +2852,8 @@ if(location.hash)go(fromHash(),false);
 probe();
 paintPlayer();
 cue();
+/* the serif lands after first paint and changes the card's height */
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitShot);
 })();
 </script>
 </body>
