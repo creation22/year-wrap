@@ -11,3 +11,6 @@ wraps/
 npm/node_modules/
 npm/*.tgz
 npm/package-lock.json
+
+# a token dropped here for a publish must never be committed
+.npmrc
