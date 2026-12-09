@@ -153,6 +153,17 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .noapi .alt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--blue)}
 .noapi .lnk{background:none;border:0;padding:0;font:inherit;font-size:12.5px}
 .noapi .file{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;color:var(--blue);border-bottom:2px solid var(--tint);padding-bottom:1px}
+.cmdrow{display:flex;align-items:stretch;gap:0;margin:11px 0 11px;max-width:330px;
+  border:1px solid var(--line);background:#fff}
+.cmdrow .cmd{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:14px;color:var(--ink);padding:11px 13px;letter-spacing:-.1px;
+  white-space:nowrap;overflow:auto}
+.cmdrow .cmd::before{content:"$ ";color:var(--mute)}
+.cmdrow .copy{border:0;border-left:1px solid var(--line);background:var(--paper);
+  font:inherit;font-size:12px;color:var(--mute);padding:0 13px;cursor:pointer;
+  transition:color .14s ease,background .14s ease}
+.cmdrow .copy:hover{color:var(--ink);background:var(--tint)}
+.cmdrow .copy.done{color:var(--blue)}
 
 .warnstrip{margin:13px 0 0;padding:9px 0 9px 13px;border-left:2px solid var(--blue);
   font-size:12.5px;line-height:1.45;color:var(--ink);max-width:54ch}
@@ -622,10 +633,13 @@ document.documentElement.className="anim";</script>
           </p>
 
           <div class="noapi" id="noapi" hidden>
-            <p class="say big">Double-click <span class="file" id="na-file">run.cmd</span>
-              in the Year Wrap folder.</p>
-            <p class="say">This page cannot count anything by itself. That one file starts
-              the counter and opens your wrap, already scanning.</p>
+            <p class="say big">Run this in your terminal.</p>
+            <div class="cmdrow">
+              <code class="cmd" id="na-cmd">npx year-wrap</code>
+              <button class="copy" id="na-copy" type="button">copy</button>
+            </div>
+            <p class="say">It counts the session files already on your machine and opens
+              your wrap. Nothing is uploaded. Needs Node 22.5 or newer.</p>
           </div>
         </div>
 
@@ -1800,11 +1814,6 @@ function setupRun(st){
     /* Opened off the disk: there is no server to scan with. Say how to start
        one rather than asking for a file, which is not what anybody came for. */
     idleEl.hidden=true;optsEl.hidden=true;noApiEl.hidden=false;note("");
-    /* Name the file they can really double-click: a Windows reader told to
-       find run.sh, or a mac reader told run.cmd, is told nothing at all. */
-    var win=/win/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||
-      navigator.platform||"");
-    document.getElementById("na-file").textContent=win?"run.cmd":"run.sh";
     /* there is no run to press in this state, so stop saying there is */
     document.getElementById("pb-lead").textContent="";
     return;
@@ -1923,6 +1932,31 @@ function loadData(quiet,keepPlace){
     });
 }
 goBtn.addEventListener("click",startScan);
+
+/* Copy the command. The clipboard is refused on an insecure origin and in
+   some browsers, so fall back to selecting the text: a reader who cannot be
+   given the command can at least be handed it ready to copy. */
+(function(){
+  var btn=document.getElementById("na-copy"),cmd=document.getElementById("na-cmd");
+  if(!btn||!cmd)return;
+  var t=null;
+  function said(word){
+    btn.textContent=word;btn.classList.add("done");
+    if(t)clearTimeout(t);
+    t=setTimeout(function(){btn.textContent="copy";btn.classList.remove("done");},1600);
+  }
+  function select(){
+    var r=document.createRange();r.selectNodeContents(cmd);
+    var sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+  }
+  btn.addEventListener("click",function(){
+    var text=cmd.textContent;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){said("copied");},
+        function(){select();said("select it");});
+    }else{select();said("select it");}
+  });
+})();
 
 /* ---------------- boot ---------------- */
 render(blank());
