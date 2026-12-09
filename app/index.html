@@ -485,17 +485,54 @@ tbody tr:last-child td{border-bottom:0}
 .foot{margin-top:18px;color:var(--mute);font-size:12.5px}
 
 /* ---------- dots ---------- */
+.deckbar{
+  flex:0 0 auto;display:flex;align-items:center;height:46px;
+  border-top:1px solid var(--line);background:var(--card)
+}
 .dots{
-  flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;
-  height:46px;border-top:1px solid var(--line);background:var(--card);padding:0 14px;
-  overflow-x:auto;scrollbar-width:none
+  flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:7px;
+  height:100%;padding:0 14px;overflow-x:auto;scrollbar-width:none
 }
 .dots::-webkit-scrollbar{display:none}
 .dots button{
+  position:relative;overflow:hidden;
   width:30px;height:4px;padding:0;border:0;background:var(--line);cursor:pointer;flex:0 0 auto;
   transition:background .18s
 }
-.dots button[aria-current="true"]{background:var(--blue)}
+.dots button[aria-current="true"]{background:var(--h1)}
+/* The current dot fills over the time the card has left, so the deck says
+   when it is about to move instead of moving out from under the reader. */
+.dots button[aria-current="true"]::after{
+  content:"";position:absolute;inset:0;background:var(--blue);
+  transform:scaleX(1);transform-origin:left center
+}
+body.auto .dots button[aria-current="true"]::after{
+  animation:dwell var(--dwell,7s) linear forwards
+}
+body.auto.hold .dots button[aria-current="true"]::after{animation-play-state:paused}
+@keyframes dwell{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* one control, because content that moves on its own has to be stoppable */
+.playpause{
+  flex:0 0 auto;width:40px;height:100%;border:0;border-right:1px solid var(--line);
+  background:none;cursor:pointer;display:flex;align-items:center;justify-content:center
+}
+.playpause i{
+  display:block;width:0;height:0;border-style:solid;
+  border-width:5px 0 5px 8px;border-color:transparent transparent transparent var(--mute)
+}
+body.auto:not(.hold) .playpause i{
+  width:8px;height:10px;border:0;background:
+    linear-gradient(var(--mute),var(--mute)) left/3px 100% no-repeat,
+    linear-gradient(var(--mute),var(--mute)) right/3px 100% no-repeat
+}
+.playpause:hover i{border-left-color:var(--ink)}
+body.auto:not(.hold) .playpause:hover i{
+  background:
+    linear-gradient(var(--ink),var(--ink)) left/3px 100% no-repeat,
+    linear-gradient(var(--ink),var(--ink)) right/3px 100% no-repeat
+}
+.playpause:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .dots button:hover{background:var(--h3)}
 .dots button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 
@@ -623,6 +660,7 @@ body.dragging{outline:2px dashed var(--blue);outline-offset:-8px}
   .anim .card .chead,
   .anim .card .cbody>*,
   .anim .card.cover .sheet>*{transform:none;transition:opacity .2s ease}
+  body.auto .dots button[aria-current="true"]::after{animation:none}
   .anim .hrow .track i,.anim .vb i,.anim .seg,
   .anim .card.live .hrow .track i,.anim .card.live .vb i,
   .anim .card.live .seg{transform:none;transition:background-color .18s ease}
@@ -958,7 +996,11 @@ document.documentElement.className="anim";</script>
 
 </div>
 
-<nav class="dots" id="dots" aria-label="Cards"></nav>
+<div class="deckbar">
+  <button class="playpause" id="playpause" type="button" aria-label="Pause the slideshow"
+    aria-pressed="false" hidden><i></i></button>
+  <nav class="dots" id="dots" aria-label="Cards"></nav>
+</div>
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script src="wrap-data.js"></script>
@@ -1018,9 +1060,9 @@ cards.forEach(function(c,ix){
   dots.appendChild(b);
 });
 
-function go(ix,setHash){
+function go(ix,setHash,how){
   ix=Math.max(0,Math.min(cards.length-1,ix));
-  deck.scrollTo({left:cards[ix].offsetLeft-deck.offsetLeft,behavior:motion()});
+  deck.scrollTo({left:cards[ix].offsetLeft-deck.offsetLeft,behavior:how||motion()});
   if(setHash)location.hash=cards[ix].dataset.slug;
   mark(ix);
 }
@@ -1060,8 +1102,64 @@ function mark(ix){
   /* every card stays in the accessibility tree and tab order: hiding the
      off-screen ones would strand the focusable elements inside them */
 }
-prevBtn.addEventListener("click",function(){go(active-1,true);});
-nextBtn.addEventListener("click",function(){go(active+1,true);});
+prevBtn.addEventListener("click",function(){took();go(active-1,true);});
+nextBtn.addEventListener("click",function(){took();go(active+1,true);});
+
+/* ---------------- the deck moving on its own ----------------
+   It walks the cards so a reader who does nothing still sees the year, and
+   it gets out of the way the moment somebody takes the wheel: any press,
+   click or drag holds it, and it only picks up again after a long enough
+   silence that the hold was clearly over. A reader who wants it stopped for
+   good has the button. */
+var DWELL=7000,RESUME=20000;
+var playTimer=null,idleTimer=null,stopped=false,held=false;
+var playBtn=document.getElementById("playpause");
+
+function autoOK(){return !reduced()&&cards.length>1;}
+
+function paintPlayer(){
+  document.body.classList.toggle("auto",autoOK()&&!stopped);
+  document.body.classList.toggle("hold",held||document.hidden);
+  if(playBtn){
+    var on=autoOK()&&!stopped;
+    playBtn.setAttribute("aria-pressed",on?"false":"true");
+    playBtn.setAttribute("aria-label",on?"Pause the slideshow":"Play the slideshow");
+  }
+}
+
+function cue(){
+  clearTimeout(playTimer);
+  if(!autoOK()||stopped||held||document.hidden)return;
+  playTimer=setTimeout(function(){
+    /* round the corner rather than stop dead on the last card */
+    go(active+1>=cards.length?0:active+1,false);
+    cue();
+  },DWELL);
+}
+
+/* somebody took the wheel */
+function took(){
+  if(!autoOK()||stopped)return;
+  held=true;paintPlayer();
+  clearTimeout(playTimer);
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(function(){held=false;paintPlayer();cue();},RESUME);
+}
+
+if(playBtn){
+  playBtn.hidden=!autoOK();
+  playBtn.addEventListener("click",function(){
+    stopped=!stopped;
+    held=false;
+    clearTimeout(idleTimer);
+    paintPlayer();
+    if(stopped)clearTimeout(playTimer);else cue();
+  });
+}
+document.addEventListener("visibilitychange",function(){paintPlayer();if(!document.hidden)cue();});
+deck.addEventListener("pointerdown",took,{passive:true});
+deck.addEventListener("wheel",took,{passive:true});
+dots.addEventListener("click",took);
 
 /* free scrolling (swipe, trackpad) keeps the counter honest without
    writing a history entry for every drag */
@@ -1078,10 +1176,12 @@ deck.addEventListener("scroll",function(){
 document.addEventListener("keydown",function(e){
   var t=e.target;
   if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
-  if(e.key==="ArrowRight"){e.preventDefault();go(active+1,true);}
-  else if(e.key==="ArrowLeft"){e.preventDefault();go(active-1,true);}
-  else if(e.key==="Home"){e.preventDefault();go(0,true);}
-  else if(e.key==="End"){e.preventDefault();go(cards.length-1,true);}
+  /* A key press is answered at once. Easing a keyboard jump only puts the
+     reader behind the deck, and these keys get pressed over and over. */
+  if(e.key==="ArrowRight"){e.preventDefault();took();go(active+1,true,"instant");}
+  else if(e.key==="ArrowLeft"){e.preventDefault();took();go(active-1,true,"instant");}
+  else if(e.key==="Home"){e.preventDefault();took();go(0,true,"instant");}
+  else if(e.key==="End"){e.preventDefault();took();go(cards.length-1,true,"instant");}
 });
 
 function fromHash(){
@@ -2526,6 +2626,8 @@ render(blank());
 mark(0);
 if(location.hash)go(fromHash(),false);
 probe();
+paintPlayer();
+cue();
 })();
 </script>
 </body>
