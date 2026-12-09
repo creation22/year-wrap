@@ -115,6 +115,21 @@ if (opts.scanOnly) {
   process.exit(0);
 }
 
+// A name given on the command line is applied to a scan already on disk
+// before anything can be served, so the page never shows the old one.
+if (opts.handle && existsSync(DATA)) {
+  try {
+    const d = JSON.parse(readFileSync(DATA, "utf8"));
+    if (d.handle !== opts.handle) {
+      d.handle = opts.handle;
+      writeFileSync(DATA, JSON.stringify(d, null, 1), "utf8");
+      writeFileSync(DATA_JS, "window.WRAP_DATA = " + JSON.stringify(d) + ";\n", "utf8");
+    }
+  } catch (e) {
+    // a cache we cannot read is not worth a crash: the page can rescan
+  }
+}
+
 const { server, doScan } = createWrapServer({
   publicDir: PUBLIC, dataFile: DATA, jsFile: DATA_JS, years: opts.years, handle: opts.handle,
 });

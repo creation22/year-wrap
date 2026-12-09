@@ -1,6 +1,6 @@
 {
   "name": "year-wrap",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Count the tokens your AI coding tools spent this year, from the session files already on your machine. Nothing is uploaded.",
   "type": "module",
   "bin": {
