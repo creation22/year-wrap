@@ -234,9 +234,38 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 /* every label on the slip is set the same way, so the eye can skip them */
 .shot-k{font-family:var(--bill-mono);font-size:10px;letter-spacing:.14em;
   text-transform:uppercase;color:var(--mute)}
-.shot-issued{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
-.shot-who{margin:0;font-family:var(--bill-mono);font-size:13px;font-weight:600;
-  color:var(--blue);line-height:1.2;letter-spacing:.01em}
+.shot-meta{display:grid;gap:4px}
+.shot-meta>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.shot-meta b{font-family:var(--bill-mono);font-size:11px;font-weight:600;
+  text-align:right;white-space:nowrap}
+.shot-who{margin:0;font-size:13px!important;color:var(--blue);letter-spacing:.01em}
+
+/* the line items: what answered, how often, and what that lists at */
+.shot-cols{display:grid;grid-template-columns:1fr 64px 84px;gap:8px;margin:8px 0 0;
+  font-family:var(--bill-mono);font-size:9.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--mute)}
+.shot-cols span:nth-child(2),.shot-cols span:nth-child(3){text-align:right}
+.shot-items{list-style:none;margin:3px 0 0;padding:0}
+.shot-items li{display:grid;grid-template-columns:1fr 64px 84px;gap:8px;padding:3.5px 0;
+  font-family:var(--bill-mono);font-size:11.5px;align-items:center}
+.shot-items li .nm{display:flex;align-items:center;min-width:0;overflow:hidden;
+  white-space:nowrap;text-overflow:ellipsis}
+.shot-items li .q,.shot-items li .a{text-align:right;font-variant-numeric:tabular-nums}
+.shot-items li .a{font-weight:600}
+.shot-items li.rest .nm{color:var(--mute)}
+
+/* the settlement: what it lists at, what it actually cost, the difference */
+.shot-sums{list-style:none;margin:5px 0 0;padding:0}
+.shot-sums li{display:flex;align-items:baseline;gap:7px;padding:3px 0;
+  font-family:var(--bill-mono);font-size:11.5px}
+.shot-sums li>span{text-transform:uppercase;letter-spacing:.08em;font-size:10px;
+  color:var(--mute);white-space:nowrap}
+.shot-sums li .lead{flex:1 1 auto;min-width:10px;align-self:center;height:1px;
+  background:repeating-linear-gradient(90deg,var(--bill-line) 0 1.5px,transparent 1.5px 5px)}
+.shot-sums li b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.shot-sums li.due{padding-top:5px}
+.shot-sums li.due>span{color:var(--ink)}
+.shot-sums li.due b{font-size:16px;color:var(--blue)}
 .shot-rule{height:1px;margin:9px 0 0;
   background:repeating-linear-gradient(90deg,var(--bill-line) 0 4px,transparent 4px 8px)}
 .shot-rule.hard{height:3px;background:none;
@@ -251,8 +280,8 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
   transition:height .5s cubic-bezier(.19,1,.22,1)}
 .shot-months i.top{background:var(--blue)}
 .shot-rows{list-style:none;margin:9px 0 0;padding:0}
-.shot-rows li{display:flex;align-items:baseline;gap:7px;padding:4.5px 0;
-  font-family:var(--bill-mono);font-size:12px}
+.shot-rows li{display:flex;align-items:baseline;gap:7px;padding:3px 0;
+  font-family:var(--bill-mono);font-size:11.5px}
 .shot-rows li>span:first-child{color:var(--mute);text-transform:uppercase;
   letter-spacing:.08em;font-size:10px;white-space:nowrap}
 /* the leader is the line itself, so it stretches to whatever is left */
@@ -1237,9 +1266,10 @@ document.documentElement.className="anim";</script>
               <p class="shot-days" id="sc-days"></p>
             </div>
             <div class="shot-main">
-              <div class="shot-issued">
-                <span class="shot-k">issued to</span>
-                <p class="shot-who" id="sc-who">your year</p>
+              <div class="shot-meta">
+                <div><span class="shot-k">issued to</span><b class="shot-who" id="sc-who">your year</b></div>
+                <div><span class="shot-k">period</span><b id="sc-period"></b></div>
+                <div><span class="shot-k">counted</span><b id="sc-counted"></b></div>
               </div>
               <div class="shot-rule"></div>
               <div class="shot-total">
@@ -1248,8 +1278,12 @@ document.documentElement.className="anim";</script>
               </div>
               <div class="shot-months" id="sc-months" aria-hidden="true"></div>
               <div class="shot-rule hard"></div>
-              <ul class="shot-rows" id="sc-rows"></ul>
+              <div class="shot-cols"><span>item</span><span>requests</span><span>at list</span></div>
+              <ul class="shot-items" id="sc-items"></ul>
               <div class="shot-rule hard"></div>
+              <ul class="shot-sums" id="sc-sums"></ul>
+              <div class="shot-rule hard"></div>
+              <ul class="shot-rows" id="sc-rows"></ul>
               <div class="shot-split" id="sc-split" aria-hidden="true"></div>
               <div class="shot-code" id="sc-code" aria-hidden="true"></div>
               <p class="shot-foot">counted on one machine with <b>npx year-wrap</b></p>
@@ -1307,6 +1341,13 @@ function compact(n){
 }
 function usd(n){if(none(n))return "$"+ph();return n>=1000?"$"+Math.round(n).toLocaleString("en-US"):"$"+(+n).toFixed(2);}
 function pct(x,dp){if(none(x))return ph()+"%";return ((x||0)*100).toFixed(dp===undefined?1:dp)+"%";}
+/* The slip prints money to the cent. usd() rounds past a thousand, which
+   is right for a headline figure and wrong for a column that has to add up
+   in front of the reader. */
+function cents(n){
+  if(none(n))return "$"+ph();
+  return "$"+(+n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
 function hourLabel(h){return h===0?"midnight":h===12?"noon":(h%12||12)+(h<12?"am":"pm");}
 function dateLabel(iso){
   if(!iso)return "";
@@ -1772,9 +1813,52 @@ function cardModel(data,blank){
   });
   if(used<tot)split.push({share:(tot-used)/tot,color:"var(--h0)",lit:false});
 
+  /* The slip is a bill, so it needs line items that add up. The models are
+     the items: the requests each one took, and what that traffic lists at.
+     Everything past the third is one line, and that line is the remainder
+     against the year's own totals rather than the sum of the models left
+     over, because a handful of requests carry no model name and the column
+     has to tie to the subtotal the rest of the deck prints. */
+  var MD=(data.models||[]),MN=data.money||{};
+  var items=MD.slice(0,3).map(function(m){
+    return {name:m.name,qty:comma(m.requests),amount:cents(m.cost),mark:m.name};
+  });
+  if(!blank&&MD.length>3){
+    var shownQ=MD.slice(0,3).reduce(function(a,m){return a+(m.requests||0);},0);
+    var shownC=MD.slice(0,3).reduce(function(a,m){return a+(m.cost||0);},0);
+    items.push({name:"everything else",rest:true,
+      qty:comma(Math.max(0,(T.requests||0)-shownQ)),
+      amount:cents(Math.max(0,(MN.api_equivalent||0)-shownC))});
+  }
+  if(blank)items=[{name:ph(),qty:ph(),amount:"$"+ph()}];
+
+  var sums=[
+    {k:"subtotal at list prices",v:cents(MN.api_equivalent)},
+    {k:"paid on subscriptions",v:cents(MN.subscriptions_paid)},
+    {k:"value received",v:(blank||!MN.multiple)?ph()+"x":(+MN.multiple).toFixed(1)+"x",due:true}
+  ];
+
+  var br=H.biggest_request||{};
+  var detail=[
+    {k:"requests",v:comma(T.requests)},
+    {k:"prompts typed",v:comma(T.prompts)},
+    {k:"tool calls",v:comma(T.tool_calls)},
+    {k:"sessions opened",v:comma(T.sessions)},
+    {k:"read back from cache",v:pct(T.cache_hit_rate)},
+    {k:"busiest day",v:blank?ph():dateLabel(H.busiest_day&&H.busiest_day.date)},
+    {k:"peak hour",v:blank?ph():hourLabel(H.peak_hour)},
+    {k:"biggest single request",v:(blank?ph():compact(br.tokens))+" tokens"}
+  ];
+
+  var meta=[
+    ["period",blank?ph():dateLabel(S.first_activity)+" to "+dateLabel(S.last_activity)],
+    ["counted",blank?ph():comma(S.files_scanned)+" files, "+comma(T.projects)+" projects"]
+  ];
+
   return {
     year:year,weeks:WEEKS,cells:cells,months:months,split:split,
-    busiest:top?monthLabel(top.name):""
+    busiest:top?monthLabel(top.name):"",
+    meta:meta,items:items,sums:sums,detail:detail
   };
 }
 function monthLabel(name){
@@ -2515,19 +2599,36 @@ function render(data){
     mo.appendChild(i);
   });
 
-  var rows=document.getElementById("sc-rows");rows.innerHTML="";
-  [["requests",comma(T.requests)],
-   ["busiest month",blank?ph():CARD.busiest],
-   ["read back from cache",pct(T.cache_hit_rate)],
-   ["top model",(data.models&&data.models[0]?named(data.models[0].name):ph())],
-   ["at API list prices",usd((data.money||{}).api_equivalent),true]
-  ].forEach(function(r){
-    var li=el("li",r[2]?"due":null);
-    li.appendChild(el("span",null,r[0]));
+  document.getElementById("sc-period").textContent=CARD.meta[0][1];
+  document.getElementById("sc-counted").textContent=CARD.meta[1][1];
+
+  var items=document.getElementById("sc-items");items.innerHTML="";
+  CARD.items.forEach(function(it){
+    var li=el("li",it.rest?"rest":null);
+    var nm=el("span","nm");
+    if(it.mark)nm.appendChild(named(it.name));else nm.textContent=it.name;
+    li.appendChild(nm);
+    li.appendChild(el("span","q",it.qty));
+    li.appendChild(el("span","a",it.amount));
+    items.appendChild(li);
+  });
+
+  var sums=document.getElementById("sc-sums");sums.innerHTML="";
+  CARD.sums.forEach(function(s){
+    var li=el("li",s.due?"due":null);
+    li.appendChild(el("span",null,s.k));
     li.appendChild(el("i","lead"));
-    var b=el("b");
-    if(r[1]&&r[1].nodeType)b.appendChild(r[1]);else b.textContent=String(r[1]);
-    li.appendChild(b);rows.appendChild(li);
+    li.appendChild(el("b",null,s.v));
+    sums.appendChild(li);
+  });
+
+  var rows=document.getElementById("sc-rows");rows.innerHTML="";
+  CARD.detail.forEach(function(r){
+    var li=el("li");
+    li.appendChild(el("span",null,r.k));
+    li.appendChild(el("i","lead"));
+    li.appendChild(el("b",null,r.v));
+    rows.appendChild(li);
   });
 
   var code=document.getElementById("sc-code");code.innerHTML="";
@@ -2590,7 +2691,8 @@ function copy(btn,text){
    code and two wraps can be told apart at a glance. It carries no scanner
    meaning and is not pretending to; it is the signature on a receipt. */
 function barcode(total){
-  var s=String(Math.max(0,Math.round(total||0))),out=[],i;
+  if(!total)return [];
+  var s=String(Math.max(0,Math.round(total))),out=[],i;
   for(i=0;i<s.length;i++){
     var d=+s.charAt(i);
     out.push({w:2+2*(d%3),half:d%4===0,ink:d%5===0?.55:1});
@@ -2659,6 +2761,14 @@ function cardImage(){
     }
     g.restore();
   }
+  /* a model name wider than its column is cut rather than run under the
+     next one, which is what a till does */
+  function clip(str,max){
+    var s=String(str);
+    if(g.measureText(s).width<=max)return s;
+    while(s.length>1&&g.measureText(s+"...").width>max)s=s.slice(0,-1);
+    return s+"...";
+  }
   function leader(x1,x2,y){
     if(x2-x1<8)return;
     g.save();g.strokeStyle=BILLLINE;g.lineWidth=1;g.setLineDash([1.5,3.5]);
@@ -2722,7 +2832,7 @@ function cardImage(){
       g.beginPath();g.moveTo(0,bH+.5);g.lineTo(W,bH+.5);g.stroke();
     }
 
-    /* ---- who it is made out to ---- */
+    /* ---- who it is made out to, and for what ---- */
     y=bH+23;
     if(!measureOnly){
       label("issued to",PAD,y);
@@ -2730,6 +2840,14 @@ function cardImage(){
       face(13,600,MONO);g.fillStyle=BLUE;g.textAlign="right";
       g.fillText(h?"@"+h:"your year",W-PAD,y);
     }
+    (CARD.meta||[]).forEach(function(m){
+      y+=15;
+      if(!measureOnly){
+        label(m[0],PAD,y);
+        face(11,600,MONO);g.fillStyle=INK;g.textAlign="right";
+        g.fillText(String(m[1]),W-PAD,y);
+      }
+    });
     y+=9;
     if(!measureOnly)rule(y,false);
 
@@ -2756,36 +2874,60 @@ function cardImage(){
     });
     y=mTop+mH;
 
-    /* ---- the line items ---- */
+    /* ---- the line items: what answered, and what it lists at ---- */
+    var QTY=W-PAD-92,AMT=W-PAD;
     y+=9;
     if(!measureOnly)rule(y,true);
-    y+=4;
-    var T2=D.totals||{},M=D.money||{};
-    var rows=[
-      {k:"requests",v:comma(T2.requests)},
-      {k:"busiest month",v:CARD.busiest},
-      {k:"read back from cache",v:pct(T2.cache_hit_rate)},
-      {k:"top model",v:(D.models&&D.models[0]?D.models[0].name:""),
-       mark:(D.models&&D.models[0]?D.models[0].name:"")},
-      {k:"at API list prices",v:usd(M.api_equivalent),due:true}
-    ];
-    rows.forEach(function(r){
-      y+=r.due?7:5;
-      var vy=y+10;
+    y+=15;
+    if(!measureOnly){
+      label("item",PAD,y);
+      label("requests",QTY,y,MUTE,"right");
+      label("at list",AMT,y,MUTE,"right");
+    }
+    (CARD.items||[]).forEach(function(it){
+      y+=15;
       if(!measureOnly){
-        var kw=label(r.k,PAD,vy,r.due?INK:MUTE);
-        face(r.due?15:12,600,MONO);
-        g.fillStyle=INK;g.textAlign="right";
-        var val=String(r.v);
-        g.fillText(val,W-PAD,vy);
-        var vw=g.measureText(val).width;
-        var markW=r.mark?19:0;
-        leader(PAD+kw+6,W-PAD-vw-markW-6,vy-4);
-        if(r.mark)drawMark(g,r.mark,W-PAD-vw-7-12,vy-10,12);
+        var x=PAD;
+        if(it.mark){drawMark(g,it.mark,x,y-10,12);x+=19;}
+        face(11.5,400,MONO);
+        g.fillStyle=it.rest?MUTE:INK;g.textAlign="left";
+        g.fillText(clip(it.name,QTY-50-x),x,y);
+        face(11.5,400,MONO);g.textAlign="right";g.fillStyle=INK;
+        g.fillText(String(it.qty),QTY,y);
+        face(11.5,600,MONO);
+        g.fillText(String(it.amount),AMT,y);
       }
-      y+=r.due?18:14;
     });
+    y+=9;
     if(!measureOnly)rule(y,true);
+
+    /* ---- what it lists at against what it cost ---- */
+    (CARD.sums||[]).forEach(function(s){
+      y+=s.due?20:16;
+      if(!measureOnly){
+        var kw=label(s.k,PAD,y,s.due?INK:MUTE);
+        face(s.due?16:11.5,600,MONO);
+        g.fillStyle=s.due?BLUE:INK;g.textAlign="right";
+        var val=String(s.v);
+        g.fillText(val,AMT,y);
+        leader(PAD+kw+6,AMT-g.measureText(val).width-6,y-4);
+      }
+    });
+    y+=9;
+    if(!measureOnly)rule(y,true);
+
+    /* ---- the rest of the year, line by line ---- */
+    (CARD.detail||[]).forEach(function(r){
+      y+=15;
+      if(!measureOnly){
+        var kw2=label(r.k,PAD,y,MUTE);
+        face(11.5,600,MONO);g.fillStyle=INK;g.textAlign="right";
+        var v2=String(r.v);
+        g.fillText(v2,AMT,y);
+        leader(PAD+kw2+6,AMT-g.measureText(v2).width-6,y-4);
+      }
+    });
+    y+=4;
 
     /* ---- what answered it, as a strip ---- */
     y+=13;
