@@ -151,8 +151,13 @@ export function createWrapServer({ publicDir, dataFile, jsFile, years }) {
         }
       }
 
+      // A name the person typed into their own page. Kept to plain characters
+      // and a sane length, then written only into the local payload.
+      const handle = String(body.handle || "").trim().replace(/^@+/, "")
+        .replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 30);
+
       if (running) return sendJSON(res, { ok: false, error: "a scan is already running" }, 409);
-      doScan({ years: wantYears, redact: !!body.redact, subs });
+      doScan({ years: wantYears, redact: !!body.redact, subs, handle });
       return sendJSON(res, { ok: true });
     }
 

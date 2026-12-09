@@ -37,7 +37,7 @@ const DATA = join(HOME, "wrap-data.json");
 const DATA_JS = join(HOME, "wrap-data.js");
 
 function parseArgs(argv) {
-  const o = { years: null, port: 8787, open: true, json: false, redact: false, scanOnly: false };
+  const o = { years: null, port: 8787, open: true, json: false, redact: false, scanOnly: false, handle: "" };
   const yearsWanted = new Set();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -46,6 +46,7 @@ function parseArgs(argv) {
     else if (a === "--port") { o.port = Number(argv[++i]); }
     else if (a === "--no-open") { o.open = false; }
     else if (a === "--redact") { o.redact = true; }
+    else if (a === "--as") { o.handle = String(argv[++i] || "").trim().replace(/^@+/, ""); }
     else if (a === "--json") { o.json = true; o.open = false; o.scanOnly = true; }
     else if (a === "--help" || a === "-h") { o.help = true; }
   }
@@ -61,6 +62,7 @@ const HELP = `
     npx year-wrap --year 2025    one year, repeatable
     npx year-wrap --json         print the payload, scan only
     npx year-wrap --redact       replace project names with pseudonyms
+    npx year-wrap --as srajan    put a name on the card
     npx year-wrap --port 9000
     npx year-wrap --no-open
 
@@ -105,7 +107,7 @@ if (opts.help) { console.log(HELP); process.exit(0); }
 mkdirSync(HOME, { recursive: true });
 
 if (opts.scanOnly) {
-  const data = await run({ years: opts.years, redact: opts.redact, progress: reporter() });
+  const data = await run({ years: opts.years, redact: opts.redact, handle: opts.handle, progress: reporter() });
   if (process.stderr.isTTY) process.stderr.write("\r" + " ".repeat(46) + "\r");
   writeFileSync(DATA, JSON.stringify(data, null, 1), "utf8");
   writeFileSync(DATA_JS, "window.WRAP_DATA = " + JSON.stringify(data) + ";\n", "utf8");
@@ -114,7 +116,7 @@ if (opts.scanOnly) {
 }
 
 const { server, doScan } = createWrapServer({
-  publicDir: PUBLIC, dataFile: DATA, jsFile: DATA_JS, years: opts.years,
+  publicDir: PUBLIC, dataFile: DATA, jsFile: DATA_JS, years: opts.years, handle: opts.handle,
 });
 
 // A port somebody else is holding is not a reason to make anyone pick a
@@ -146,7 +148,7 @@ console.log("  stop        ctrl-c\n");
 // that has already run is left alone, because repeating it on every launch is
 // a minute of work nobody asked for.
 if (!existsSync(DATA)) {
-  doScan({ years: opts.years, redact: opts.redact, subs: {} }).then(() => {
+  doScan({ years: opts.years, redact: opts.redact, handle: opts.handle, subs: {} }).then(() => {
     const d = JSON.parse(readFileSync(DATA, "utf8"));
     console.log(`  counted     ${human(d.totals.total)} tokens across ${d.totals.requests} requests\n`);
   }).catch(() => { });

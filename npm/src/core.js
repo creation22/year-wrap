@@ -433,7 +433,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-export async function run({ years = null, redact = false, subs = null,
+export async function run({ years = null, redact = false, subs = null, handle = "",
   claudeRoot = null, codexRoot = null, opencodeRoot = null, progress = null } = {}) {
   const home = homedir();
   claudeRoot = claudeRoot || join(home, ".claude");
@@ -446,5 +446,9 @@ export async function run({ years = null, redact = false, subs = null,
   if (existsSync(codexRoot)) await scanCodex(wrap, codexRoot, progress);
   if (existsSync(opencodeRoot)) await scanOpencode(wrap, opencodeRoot, progress);
   if (progress) progress("building", 1, 1);
-  return build(wrap, subs || {}, years);
+  const data = build(wrap, subs || {}, years);
+  // A name the person typed themselves. It rides along so the card is signed;
+  // nothing sends it anywhere on its own.
+  if (handle) data.handle = String(handle).trim().replace(/^@+/, "").slice(0, 30);
+  return data;
 }
