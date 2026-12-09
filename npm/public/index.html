@@ -614,8 +614,7 @@ document.documentElement.className="anim";</script>
         <p class="eyebrow"><i class="sq"></i> coding wrap <span id="h-year2">2026</span></p>
         <h1 class="h1">your year in tokens,<i>counted on this machine.</i></h1>
         <p class="pitchbody"><span id="pb-lead">press run. </span>get <b>your totals</b>, <b>your busiest day</b>,
-          <b>your models</b>, your projects, what the subscriptions covered, and what the
-          same year would have cost through Surplus.</p>
+          <b>your models</b>, your projects, and what the subscriptions covered.</p>
 
         <div id="run" hidden>
           <input type="file" id="pick" accept=".json,application/json" hidden>
@@ -801,24 +800,9 @@ document.documentElement.className="anim";</script>
     </div>
   </section>
 
-  <section class="card" data-slug="surplus" aria-label="Through Surplus Intelligence">
-    <div class="sheet">
-      <div class="chead"><span class="n">08</span><div>
-        <h2>Through <i>Surplus Intelligence.</i></h2>
-        <p class="lede" id="l-surp"></p>
-      </div></div>
-      <div class="cbody">
-        <div class="money" id="m-surp"></div>
-        <div class="hbars" id="m-surprov"></div>
-        <p class="verdict" id="surp-verdict"></p>
-        <p class="foot" id="surp-note"></p>
-      </div>
-    </div>
-  </section>
-
   <section class="card" data-slug="method" aria-label="How this was counted">
     <div class="sheet">
-      <div class="chead"><span class="n">09</span><div>
+      <div class="chead"><span class="n">08</span><div>
         <h2>How this was <i>counted.</i></h2>
         <p class="lede">Every number in this deck comes from session files already on your machine. Nothing is uploaded, and the page reads one JSON file the command writes beside it.</p>
       </div></div>
@@ -1033,8 +1017,6 @@ function blank(){
             total:null,requests:null,cost:null,prompts:null,sessions:null,
             days_active:null,projects:null,branches:null,tool_calls:null,cache_hit_rate:null},
     money:{api_equivalent:null,subscriptions_paid:null,multiple:null},
-    surplus:{rows:[],list_total:null,surplus_total:null,saved:null,share:null,
-             subscriptions_paid:null,vs_subscriptions:null,source:null,note:null},
     providers:[],models:[],months:[],days:[],hours:[],weekdays:[],projects:[],tools:[],
     highlights:{busiest_day:null,peak_hour:null,peak_weekday:null,night_share:null,
                 weekend_share:null,thinking_share:null,biggest_request:null,
@@ -1543,53 +1525,8 @@ function render(data){
     return {label:t.name,value:t.count};
   }),function(it){return comma(it.value)+" calls";});
 
-  /* 08: Surplus resells the SAME models out of bulk and leftover provider
-     quota, so this is a discount on the identical traffic, not a cheaper
-     model. It publishes one headline rate per provider, which is why the
-     saving is computed per provider rather than per model. */
-  var SI=data.surplus||{};
-  document.getElementById("l-surp").innerHTML=blank
-    ? "Surplus Intelligence resells the same models out of bulk and leftover provider quota. This card reprices your year at its rates."
-    : "The same requests, the same models, bought from resold quota instead of at the counter. The year would have cleared at <b>"+
-      usd(SI.surplus_total)+"</b> rather than <b>"+usd(SI.list_total)+"</b>, a saving of <b>"+usd(SI.saved)+"</b>.";
-
-  var sc=document.getElementById("m-surp");sc.innerHTML="";
-  [[usd(SI.list_total),"at API list prices",false,SI.list_total,"usd"],
-   [usd(SI.surplus_total),"through Surplus",false,SI.surplus_total,"usd"],
-   [(none(SI.share)?ph()+"%":pct(SI.share)),"cut off the bill",true,SI.share,"pct"]
-  ].forEach(function(c){
-    var d=el("div","mcell"+(c[2]?" lit":""));
-    d.appendChild(countable(el("span","v",c[0]),blank?null:c[3],c[4]));
-    d.appendChild(el("div","k",c[1]));
-    sc.appendChild(d);
-  });
-
-  hbars(document.getElementById("m-surprov"),(SI.rows||[]).map(function(r){
-    return {label:r.label,
-      sub:r.vendor+", "+pct(r.discount)+" off"+(r.published?"":", site average"),
-      value:r.saved,
-      tip:usd(r.list)+" becomes "+usd(r.surplus)};
-  }),function(it){return usd(it.value)+" saved";});
-
-  /* The honest comparison is against what was actually paid, not against list
-     price, and at a heavy-subscription year it can go the other way. */
-  var vs=SI.vs_subscriptions;
-  var verdict=document.getElementById("surp-verdict");
-  verdict.innerHTML=blank
-    ? ""
-    : none(vs)?"":(vs>0
-      ? "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid, Surplus still comes in <b>"+
-        usd(vs)+"</b> under."
-      : "Set against the <b>"+usd(SI.subscriptions_paid)+"</b> you actually paid in subscriptions, Surplus would have cost <b>"+
-        usd(-vs)+"</b> more. The discount is real; at this volume the flat subscription is simply the better deal.");
-  verdict.hidden=!verdict.innerHTML;
-
-  document.getElementById("surp-note").textContent=blank
-    ? "Discount rates are the headline figure Surplus publishes per provider."
-    : (SI.note||"")+" Rates from "+(SI.source||"the Surplus site")+", and they move with the market.";
-
-  /* 09 */
-  document.getElementById("cmdtext").textContent="python wrap.py --year "+(year||new Date().getFullYear());
+  /* 08 */  /* 09 */
+  document.getElementById("cmdtext").textContent="npx year-wrap --year "+(year||new Date().getFullYear());
   var notes=document.getElementById("notes");notes.innerHTML="";
   var items=[
     "<b>Where the numbers come from.</b> Claude Code writes a usage line per request, Codex a token record per session rollout, OpenCode a token count and real cost per message. All three are read, duplicate request ids dropped, then summed.",
