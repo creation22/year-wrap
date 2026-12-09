@@ -151,9 +151,13 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .noapi .file{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;color:var(--blue);border-bottom:2px solid var(--tint);padding-bottom:1px}
 .cmdrow{display:flex;align-items:stretch;gap:0;margin:11px 0 11px;max-width:330px;
   border:1px solid var(--line);background:#fff}
-.cmdrow .cmd{flex:1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+.cmdrow .cmd{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:14px;color:var(--ink);padding:11px 13px;letter-spacing:-.1px;
-  white-space:nowrap;overflow:auto}
+  white-space:nowrap;overflow:auto;
+  /* it still scrolls on a narrow screen, it just does not grow a grey bar
+     under a command somebody has only come here to read */
+  scrollbar-width:none;-ms-overflow-style:none}
+.cmdrow .cmd::-webkit-scrollbar{width:0;height:0;display:none}
 .cmdrow .cmd::before{content:"$ ";color:var(--mute)}
 .cmdrow .copy{border:0;border-left:1px solid var(--line);background:var(--paper);
   font:inherit;font-size:12px;color:var(--mute);padding:0 13px;cursor:pointer;
@@ -169,32 +173,70 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .askrow input:focus{outline:0}
 .askrow .go.sm{padding:0 16px;font-size:13px}
 
-/* the card people actually send: a quiet rectangle that survives a screenshot */
+/* The card people actually send. It has to read at thumbnail size in a feed,
+   so the year's work is the backdrop rather than another chart below. */
 .shotwrap{display:flex;justify-content:center;margin-bottom:22px}
-.shot{width:100%;max-width:440px;border:1px solid var(--line);background:var(--card);
-  padding:24px 26px 20px}
-.shot-head{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mute);
-  letter-spacing:.02em}
+.shot{width:100%;max-width:460px;border:1px solid var(--line);background:var(--card);
+  overflow:hidden;box-shadow:0 1px 2px rgba(11,11,10,.04),0 12px 32px -18px rgba(42,63,255,.3)}
+.shot-banner{position:relative;padding:15px 24px 12px;min-height:94px;overflow:hidden;
+  background:linear-gradient(170deg,#f7f8ff 0%,#eef0ff 48%,#fdfdfc 100%);
+  border-bottom:1px solid var(--line)}
+/* fixed squares, not stretched ones: the shape has to stay legible as a
+   contribution grid, and it has to clear the two lines of text over it */
+/* a full year of squares across the whole banner, the way a profile page
+   shows a year of work, with the week columns thinning out to the left */
+.shot-grid{position:absolute;left:24px;right:24px;top:29px;height:40px;display:grid;
+  grid-template-columns:repeat(52,1fr);grid-template-rows:repeat(7,1fr);gap:2px;
+  opacity:.95;
+  -webkit-mask-image:linear-gradient(95deg,rgba(0,0,0,.25),#000 38%);
+  mask-image:linear-gradient(95deg,rgba(0,0,0,.25),#000 38%)}
+.shot-grid i{display:block;border-radius:1px;background:rgba(11,11,10,.055)}
+.shot-grid i.l1{background:var(--h1)}
+.shot-grid i.l2{background:var(--h2)}
+.shot-grid i.l3{background:var(--h3)}
+.shot-grid i.l4{background:var(--h4)}
+.shot-grid i.l5{background:var(--h5)}
+.shot-grid i.off{background:rgba(11,11,10,.035)}
+/* a blown out wash of the accent, so the grid reads as weather not as data */
+.shot-glow{position:absolute;inset:-60% -15% auto -15%;height:220%;pointer-events:none;
+  background:
+    radial-gradient(40% 58% at 14% 24%,rgba(42,63,255,.30),transparent 68%),
+    radial-gradient(44% 62% at 88% 84%,rgba(122,136,255,.34),transparent 70%);
+  filter:blur(30px);opacity:.9;mix-blend-mode:multiply}
+.shot-head{position:relative;display:flex;align-items:center;gap:8px;font-size:11.5px;
+  color:var(--mute);letter-spacing:.02em;
+  text-shadow:0 1px 6px rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.75)}
 .shot-mark{width:7px;height:7px;background:var(--blue);flex:none}
 .shot-kicker{flex:1}
-.shot-who{margin:14px 0 0;font-family:var(--serif);font-style:italic;font-size:22px;
+.shot-year{font-variant-numeric:tabular-nums}
+.shot-days{position:relative;margin:48px 0 0;font-size:11.5px;color:var(--mute);
+  text-shadow:0 1px 6px rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.75)}
+.shot-days b{color:var(--ink);font-weight:560}
+.shot-main{padding:17px 24px 17px}
+.shot-who{margin:0;font-family:var(--serif);font-style:italic;font-size:21px;
   color:var(--blue);line-height:1.1}
-.shot-big{margin:6px 0 0;font-weight:620;font-size:clamp(38px,6vw,54px);
-  letter-spacing:-.05em;line-height:1}
+.shot-big{position:relative;margin:5px 0 0;font-weight:620;
+  font-size:clamp(34px,5.4vw,46px);letter-spacing:-.05em;line-height:1}
 .shot-big .shot-unit{font-weight:400;font-size:14px;color:var(--mute);
   letter-spacing:0;margin-left:9px}
-.shot-rows{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)}
-.shot-rows li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;
+.shot-months{display:flex;align-items:flex-end;gap:3px;height:26px;margin:13px 0 0}
+.shot-months i{flex:1;background:var(--h3);border-radius:1px 1px 0 0;min-height:3px;
+  transition:height .5s cubic-bezier(.19,1,.22,1)}
+.shot-months i.top{background:var(--blue);box-shadow:0 0 12px rgba(42,63,255,.45)}
+.shot-rows{list-style:none;margin:13px 0 0;padding:0;border-top:1px solid var(--line)}
+.shot-rows li{display:flex;justify-content:space-between;gap:14px;padding:7px 0;
   border-bottom:1px solid var(--line);font-size:13.5px}
 .shot-rows li span:first-child{color:var(--mute)}
 .shot-rows li b{font-weight:560}
+.shot-split{display:flex;height:6px;margin:11px 0 0;gap:2px}
+.shot-split i{display:block;height:100%}
 .mk{width:12px;height:12px;flex:none;fill:currentColor;margin-right:7px;
   vertical-align:-1px;opacity:.78}
 .mk.un{display:inline-block;width:9px;height:9px;border:1.5px solid currentColor;
   opacity:.4;margin-right:8px;vertical-align:0}
 .named{display:inline-flex;align-items:center;min-width:0}
 .named .mk{opacity:.8}
-.shot-foot{margin:16px 0 0;font-size:11.5px;color:var(--mute)}
+.shot-foot{margin:10px 0 0;font-size:11.5px;color:var(--mute)}
 .sharebar{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch}
 .userin{display:flex;align-items:center;border:1px solid var(--line);background:var(--card);
   padding-left:12px;color:var(--mute);font-size:13px}
@@ -384,6 +426,9 @@ h3{font-size:13px;font-weight:500;color:var(--mute);margin:0 0 13px}
 .hrow .sub{display:block;color:var(--mute);font-size:12px;margin-top:1px}
 .hrow .track{height:11px;background:var(--h0)}
 .hrow .track i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0;min-width:2px}
+/* the leading bar carries a little light, so the eye lands on the answer
+   before it reads the list. Only the first, or the glow is just haze. */
+.hrow:first-child .track i{box-shadow:0 0 16px -3px rgba(42,63,255,.55)}
 .hrow .vl{font-weight:500;font-size:13.5px;white-space:nowrap}
 
 /* ---------- calendar ---------- */
@@ -875,15 +920,24 @@ document.documentElement.className="anim";</script>
       <div class="cbody">
         <div class="shotwrap">
           <div class="shot" id="shot">
-            <div class="shot-head">
-              <span class="shot-mark"></span>
-              <span class="shot-kicker">coding wrap</span>
-              <span class="shot-year" id="sc-year"></span>
+            <div class="shot-banner">
+              <div class="shot-grid" id="sc-grid" aria-hidden="true"></div>
+              <div class="shot-glow" aria-hidden="true"></div>
+              <div class="shot-head">
+                <span class="shot-mark"></span>
+                <span class="shot-kicker">coding wrap</span>
+                <span class="shot-year" id="sc-year"></span>
+              </div>
+              <p class="shot-days" id="sc-days"></p>
             </div>
-            <p class="shot-who" id="sc-who">your year</p>
-            <p class="shot-big"><span id="sc-big"></span><span class="shot-unit">tokens</span></p>
-            <ul class="shot-rows" id="sc-rows"></ul>
-            <p class="shot-foot">counted on one machine with <b>npx year-wrap</b></p>
+            <div class="shot-main">
+              <p class="shot-who" id="sc-who">your year</p>
+              <p class="shot-big"><span id="sc-big"></span><span class="shot-unit">tokens</span></p>
+              <div class="shot-months" id="sc-months" aria-hidden="true"></div>
+              <ul class="shot-rows" id="sc-rows"></ul>
+              <div class="shot-split" id="sc-split" aria-hidden="true"></div>
+              <p class="shot-foot">counted on one machine with <b>npx year-wrap</b></p>
+            </div>
           </div>
         </div>
 
@@ -891,6 +945,7 @@ document.documentElement.className="anim";</script>
           <label class="userin" for="sc-user"><span>@</span><input id="sc-user"
             type="text" maxlength="30" placeholder="username" autocomplete="off"
             autocapitalize="off" spellcheck="false"></label>
+          <button class="btn" id="sc-img" type="button">Copy the image</button>
           <button class="btn" id="sc-x" type="button">Share to X</button>
           <button class="btn" id="sc-link" type="button">Copy the link</button>
           <button class="btn" id="sc-text" type="button">Copy the summary</button>
@@ -1154,6 +1209,62 @@ function waffle(host,cap,items,unitText){
   });
   cap.textContent="each cell is a third of a percent of "+unitText+
     ", in the order of the list below";
+}
+
+/* ---------------- the card's own figures ----------------
+   Built once and kept, because the picture the reader copies has to be drawn
+   from exactly what they are looking at. */
+var CARD=null;
+function cardModel(data,blank){
+  var S=data.scope||{},T=data.totals||{},H=data.highlights||{};
+  var year=Array.isArray(S.years)
+    ? (S.years.length>1?"all time":String(S.years[0]||""))
+    : (S.years==="all"?"all time":String(S.years||""));
+
+  /* one column per week, seven rows, the shape everybody already reads */
+  var byDay={},vals=[];
+  (data.days||[]).forEach(function(d){byDay[d.name]=d;vals.push(d.total);});
+  vals.sort(function(a,b){return a-b;});
+  function step(v){
+    if(!v||!vals.length)return 0;
+    var q=vals.filter(function(x){return x<=v;}).length/vals.length;
+    return q<=0.2?1:q<=0.4?2:q<=0.6?3:q<=0.8?4:5;
+  }
+  var last=String(S.last_activity||"").slice(0,10)||new Date().toISOString().slice(0,10);
+  var end=new Date(last+"T00:00:00Z");
+  end=new Date(end.getTime()+(6-((end.getUTCDay()+6)%7))*86400000);
+  var WEEKS=52,cells=[];
+  var start=new Date(end.getTime()-(WEEKS*7-1)*86400000);
+  for(var w=0;w<WEEKS;w++)for(var r=0;r<7;r++){
+    var cur=new Date(start.getTime()+(w*7+r)*86400000);
+    var iso=cur.toISOString().slice(0,10),rec=byDay[iso];
+    cells.push(blank?{off:true,step:0}:{step:step(rec?rec.total:0),off:!rec});
+  }
+
+  var ms=(data.months||[]),mx=ms.reduce(function(m,x){return Math.max(m,x.total);},0)||1;
+  var top=ms.reduce(function(a,b){return (!a||b.total>a.total)?b:a;},null);
+  var months=ms.map(function(m){
+    return {share:m.total/mx,top:!!(top&&m.name===top.name)};
+  });
+  while(months.length&&months.length<12)months.unshift({share:0,top:false});
+
+  var RAMP5=["var(--h5)","var(--h3)","var(--h2)","var(--h1)","var(--h0)"];
+  var mods=(data.models||[]).slice(0,4);
+  var tot=(data.models||[]).reduce(function(a,m){return a+m.total;},0)||1;
+  var used=0,split=mods.map(function(m,i){
+    used+=m.total;
+    return {share:m.total/tot,color:RAMP5[i],lit:i===0};
+  });
+  if(used<tot)split.push({share:(tot-used)/tot,color:"var(--h0)",lit:false});
+
+  return {
+    year:year,weeks:WEEKS,cells:cells,months:months,split:split,
+    busiest:top?monthLabel(top.name):""
+  };
+}
+function monthLabel(name){
+  var p=String(name||"").split("-");
+  return p.length>1?MON[+p[1]-1]+" "+p[0]:String(name||"");
 }
 
 /* ---------------- whose model answered ----------------
@@ -1720,14 +1831,32 @@ function render(data){
     : (SI.note||"")+" Rates from "+(SI.source||"the Surplus site")+", and they move with the market.";
 
   /* 09: one card holding the whole year, because what gets sent is a picture
-     of a card and not a nine card deck. */
-  document.getElementById("sc-year").textContent=
-    Array.isArray(S.years)?S.years.join(", "):(S.years||"");
+     of a card and not a nine card deck. The year's work is the backdrop, so
+     the card still says something at the size a feed shows it. */
+  CARD=cardModel(data,blank);
+  document.getElementById("sc-year").textContent=CARD.year;
   document.getElementById("sc-big").textContent=compact(T.total);
+
+  var grid=document.getElementById("sc-grid");grid.innerHTML="";
+  CARD.cells.forEach(function(c){
+    var i=el("i",c.step?("l"+c.step):(c.off?"off":""));
+    grid.appendChild(i);
+  });
+  document.getElementById("sc-days").innerHTML=blank
+    ? "<b>"+ph()+"</b> days with a request on record"
+    : "<b>"+comma(T.days_active)+"</b> day"+(T.days_active===1?"":"s")+
+      " with a request on record, longest run <b>"+streakLabel(H)+"</b>";
+
+  var mo=document.getElementById("sc-months");mo.innerHTML="";
+  CARD.months.forEach(function(m){
+    var i=el("i",m.top?"top":"");
+    i.style.height=Math.max(3,Math.round(Math.sqrt(m.share)*26))+"px";
+    mo.appendChild(i);
+  });
+
   var rows=document.getElementById("sc-rows");rows.innerHTML="";
   [["requests",comma(T.requests)],
-   ["days at the keyboard",comma(T.days_active)],
-   ["longest streak",blank?ph()+" days":streakLabel(H)],
+   ["busiest month",blank?ph():CARD.busiest],
    ["read back from cache",pct(T.cache_hit_rate)],
    ["top model",(data.models&&data.models[0]?named(data.models[0].name):ph())],
    ["at API list prices",usd((data.money||{}).api_equivalent)]
@@ -1736,6 +1865,15 @@ function render(data){
     var b=el("b");
     if(r[1]&&r[1].nodeType)b.appendChild(r[1]);else b.textContent=String(r[1]);
     li.appendChild(b);rows.appendChild(li);
+  });
+
+  var sp=document.getElementById("sc-split");sp.innerHTML="";
+  CARD.split.forEach(function(seg){
+    var i=el("i");
+    i.style.width=(seg.share*100)+"%";
+    i.style.background=seg.color;
+    if(seg.lit)i.style.boxShadow="0 0 10px rgba(42,63,255,.5)";
+    sp.appendChild(i);
   });
   /* A name given to the command reaches a browser that never saw the form. */
   if(!getHandle()&&data.handle)setHandle(data.handle);
@@ -1774,6 +1912,205 @@ function copy(btn,text){
   if(!navigator.clipboard){flash("copy unavailable");return;}
   navigator.clipboard.writeText(text).then(function(){flash("copied");},function(){flash("copy blocked");});
 }
+/* ---------------- the card as a picture ----------------
+   Drawn on a canvas rather than screenshotted off the page, because a browser
+   cannot photograph its own DOM and a card meant for a feed has to come out
+   at twice the size with the text still crisp. The numbers come from the same
+   model the card on screen was built from, so the two cannot drift. */
+var INK="#0b0b0a",MUTE="#66665f",LINE="#deded8",BLUE="#2a3fff",PAPER="#ffffff";
+var STEPS=["rgba(11,11,10,.055)","#d8dcff","#aab4ff","#7b88ff","#4c5cff","#2a3fff"];
+
+function cardImage(){
+  if(!D||!CARD)return null;
+  var W=460,PAD=24,SCALE=2;
+  var cv=document.createElement("canvas");
+  var g=cv.getContext("2d");
+
+  /* one pass to measure, one to draw, so the canvas is never taller than the
+     card nor cut off at the bottom */
+  function paint(measureOnly){
+    var y=0;
+    function text(str,x,size,weight,color,align,family){
+      if(!measureOnly){
+        g.font=(weight||400)+" "+size+"px "+(family||'"Geist",system-ui,sans-serif');
+        g.fillStyle=color;g.textAlign=align||"left";g.textBaseline="alphabetic";
+        g.fillText(str,x,y);
+      }
+    }
+
+    /* ---- banner ---- */
+    var bH=94;
+    if(!measureOnly){
+      var bg=g.createLinearGradient(0,0,W*0.35,bH);
+      bg.addColorStop(0,"#f7f8ff");bg.addColorStop(.5,"#eef0ff");bg.addColorStop(1,"#fdfdfc");
+      g.fillStyle=bg;g.fillRect(0,0,W,bH);
+
+      g.save();g.beginPath();g.rect(0,0,W,bH);g.clip();
+      if(g.filter!==undefined)g.filter="blur(26px)";
+      var r1=g.createRadialGradient(W*.14,bH*.2,0,W*.14,bH*.2,W*.42);
+      r1.addColorStop(0,"rgba(42,63,255,.30)");r1.addColorStop(1,"rgba(42,63,255,0)");
+      g.fillStyle=r1;g.fillRect(0,-bH,W,bH*3);
+      var r2=g.createRadialGradient(W*.88,bH*.9,0,W*.88,bH*.9,W*.44);
+      r2.addColorStop(0,"rgba(122,136,255,.34)");r2.addColorStop(1,"rgba(122,136,255,0)");
+      g.fillStyle=r2;g.fillRect(0,-bH,W,bH*3);
+      if(g.filter!==undefined)g.filter="none";
+      g.restore();
+
+      /* the year of squares, thinning out to the left the way it does on screen */
+      var gw=W-PAD*2,cols=CARD.weeks,gap=2;
+      var cw=(gw-(cols-1)*gap)/cols,ch=4,gy=29;
+      CARD.cells.forEach(function(c,i){
+        var col=Math.floor(i/7),row=i%7;
+        var fade=Math.min(1,.25+(col/cols)*1.9);
+        g.globalAlpha=fade*.95;
+        g.fillStyle=c.step?STEPS[c.step]:(c.off?"rgba(11,11,10,.035)":STEPS[0]);
+        g.fillRect(PAD+col*(cw+gap),gy+row*(ch+gap),cw,ch);
+      });
+      g.globalAlpha=1;
+
+      g.fillStyle=BLUE;g.fillRect(PAD,18,7,7);
+    }
+    y=25;
+    text("coding wrap",PAD+15,11.5,400,MUTE);
+    text(CARD.year,W-PAD,11.5,400,MUTE,"right");
+
+    y=85;
+    if(!measureOnly){
+      var T=D.totals||{};
+      g.font='400 11.5px "Geist",system-ui,sans-serif';
+      var a=comma(T.days_active),b=streakLabel(D.highlights||{});
+      var parts=[[a,560,INK],[" days with a request on record, longest run ",400,MUTE],[b,560,INK]];
+      var x=PAD;
+      parts.forEach(function(pt){
+        g.font=pt[1]+' 11.5px "Geist",system-ui,sans-serif';
+        g.fillStyle=pt[2];g.textAlign="left";g.fillText(pt[0],x,y);
+        x+=g.measureText(pt[0]).width;
+      });
+    }
+
+    if(!measureOnly){g.strokeStyle=LINE;g.lineWidth=1;
+      g.beginPath();g.moveTo(0,bH+.5);g.lineTo(W,bH+.5);g.stroke();}
+
+    /* ---- body ---- */
+    y=bH+17;
+    var h=getHandle();
+    y+=17;
+    if(!measureOnly){
+      g.font='italic 400 21px "Instrument Serif",Georgia,serif';
+      g.fillStyle=BLUE;g.textAlign="left";g.fillText(h?"@"+h:"your year",PAD,y);
+    }
+
+    y+=44;
+    if(!measureOnly){
+      g.font='620 46px "Geist",system-ui,sans-serif';
+      g.fillStyle=INK;g.textAlign="left";
+      var big=compact((D.totals||{}).total);
+      g.fillText(big,PAD,y);
+      var bw=g.measureText(big).width;
+      g.font='400 14px "Geist",system-ui,sans-serif';
+      g.fillStyle=MUTE;g.fillText("tokens",PAD+bw+9,y);
+    }
+
+    /* ---- months ---- */
+    y+=13;
+    var mH=26,mTop=y,mw=(W-PAD*2),n=CARD.months.length||1,bgap=3;
+    var bw2=(mw-(n-1)*bgap)/n;
+    if(!measureOnly)CARD.months.forEach(function(m,i){
+      var hgt=Math.max(3,Math.round(Math.sqrt(m.share)*mH));
+      g.fillStyle=m.top?BLUE:"#7b88ff";
+      if(m.top){g.shadowColor="rgba(42,63,255,.45)";g.shadowBlur=12;}
+      g.fillRect(PAD+i*(bw2+bgap),mTop+mH-hgt,bw2,hgt);
+      g.shadowBlur=0;
+    });
+    y=mTop+mH;
+
+    /* ---- rows ---- */
+    y+=13;
+    var T2=D.totals||{},M=D.money||{};
+    var rows=[
+      ["requests",comma(T2.requests)],
+      ["busiest month",CARD.busiest],
+      ["read back from cache",pct(T2.cache_hit_rate)],
+      ["top model",(D.models&&D.models[0]?D.models[0].name:"")],
+      ["at API list prices",usd(M.api_equivalent)]
+    ];
+    if(!measureOnly){g.strokeStyle=LINE;g.beginPath();g.moveTo(PAD,y+.5);g.lineTo(W-PAD,y+.5);g.stroke();}
+    rows.forEach(function(r){
+      y+=7;
+      if(!measureOnly){
+        g.font='400 13.5px "Geist",system-ui,sans-serif';
+        g.fillStyle=MUTE;g.textAlign="left";g.fillText(r[0],PAD,y+11);
+        g.font='560 13.5px "Geist",system-ui,sans-serif';
+        g.fillStyle=INK;g.textAlign="right";g.fillText(String(r[1]),W-PAD,y+11);
+      }
+      y+=14+7;
+      if(!measureOnly){g.strokeStyle=LINE;g.beginPath();g.moveTo(PAD,y+.5);g.lineTo(W-PAD,y+.5);g.stroke();}
+    });
+
+    /* ---- the split by model ---- */
+    y+=11;
+    if(!measureOnly){
+      var x2=PAD,avail=W-PAD*2;
+      CARD.split.forEach(function(seg,i){
+        var sw=Math.max(2,seg.share*avail-(i?2:0));
+        g.fillStyle=seg.lit?BLUE:["#7b88ff","#aab4ff","#d8dcff","#e9e9e5"][Math.min(3,i-1<0?0:i-1)];
+        if(seg.lit){g.shadowColor="rgba(42,63,255,.5)";g.shadowBlur=10;}
+        g.fillRect(x2,y,sw,6);g.shadowBlur=0;
+        x2+=sw+2;
+      });
+    }
+    y+=6;
+
+    y+=10+10;
+    if(!measureOnly){
+      g.font='400 11.5px "Geist",system-ui,sans-serif';
+      g.fillStyle=MUTE;g.textAlign="left";
+      var lead="counted on one machine with ";
+      g.fillText(lead,PAD,y);
+      var lw=g.measureText(lead).width;
+      g.font='560 11.5px "Geist",system-ui,sans-serif';
+      g.fillText("npx year-wrap",PAD+lw,y);
+    }
+    y+=17;
+    return y;
+  }
+
+  var H=Math.ceil(paint(true));
+  cv.width=W*SCALE;cv.height=H*SCALE;
+  g.scale(SCALE,SCALE);
+  g.fillStyle=PAPER;g.fillRect(0,0,W,H);
+  paint(false);
+  g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,.5,W-1,H-1);
+  return cv;
+}
+
+function saveCard(btn){
+  var cv=cardImage();
+  if(!cv){flashBtn(btn,"nothing to copy");return;}
+  var name="coding-wrap"+(getHandle()?"-"+getHandle():"")+".png";
+  cv.toBlob(function(blob){
+    if(!blob){flashBtn(btn,"could not draw it");return;}
+    var canCopy=window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write;
+    if(canCopy){
+      navigator.clipboard.write([new ClipboardItem({"image/png":blob})]).then(
+        function(){flashBtn(btn,"copied");},
+        function(){download(blob,name);flashBtn(btn,"saved");});
+    }else{download(blob,name);flashBtn(btn,"saved");}
+  },"image/png");
+}
+function download(blob,name){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},0);
+}
+function flashBtn(btn,msg){
+  var was=btn.getAttribute("data-label")||btn.textContent;
+  btn.setAttribute("data-label",was);
+  btn.textContent=msg;
+  setTimeout(function(){btn.textContent=was;},1600);
+}
+
 /* ---------------- your name on the card ----------------
    Typed here, kept here. It is written to this browser so a second run does
    not ask again, it is drawn on the card, and it goes into the X message the
@@ -1854,6 +2191,9 @@ function noteLink(){
   if(nin)nin.addEventListener("keydown",function(e){
     if(e.key==="Enter"){e.preventDefault();reveal();}
   });
+
+  var ib=document.getElementById("sc-img");
+  if(ib)ib.addEventListener("click",function(){saveCard(this);});
 
   var xb=document.getElementById("sc-x");
   if(xb)xb.addEventListener("click",function(){
