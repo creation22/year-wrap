@@ -797,6 +797,7 @@ document.documentElement.className="anim";</script>
       <div class="cbody">
         <div class="money" id="m-money"></div>
         <div class="hbars" id="m-prov"></div>
+        <p class="foot" id="m-found" hidden></p>
         <details>
           <summary>per subscription, in numbers</summary>
           <div class="tscroll"><table id="tb-prov"></table></div>
@@ -1698,6 +1699,24 @@ function render(data){
       comma(p.days_active),usd(p.subscription_paid),usd(p.api_equivalent)+(p.estimated_pricing?" est.":""),
       p.multiple?p.multiple+"x":"n/a"];}));
 
+  /* What else is installed here. A reader paying for six tools should not be
+     left thinking the three in the bars above are all of them. */
+  var fnd=document.getElementById("m-found");
+  var all=(data.tools_found||[]);
+  var miss=all.filter(function(t){return !t.counted;});
+  if(!all.length||blank){fnd.hidden=true;}
+  else{
+    fnd.hidden=false;
+    var yes=all.filter(function(t){return t.counted;}).map(function(t){return t.label;});
+    fnd.innerHTML="<b>"+yes.length+" of "+all.length+" coding tools on this machine could be counted:</b> "+
+      yes.join(", ")+"."+
+      (miss.length
+        ? " Not counted: "+miss.map(function(t){
+            return "<b>"+t.label+"</b> ("+t.why+")";
+          }).join(", ")+". Whatever those cost is missing from the figures above."
+        : "");
+  }
+
   /* 03 */
   var mrows=(data.months||[]).map(function(m){
     var p=m.name.split("-");
@@ -1920,6 +1939,25 @@ function copy(btn,text){
 var INK="#0b0b0a",MUTE="#66665f",LINE="#deded8",BLUE="#2a3fff",PAPER="#ffffff";
 var STEPS=["rgba(11,11,10,.055)","#d8dcff","#aab4ff","#7b88ff","#4c5cff","#2a3fff"];
 
+/* The same icon paths the page draws, put on the canvas through Path2D so
+   the picture names a model the way the card does. A house with no icon
+   gets the neutral square here too, never a wrong logo. */
+function drawMark(g,name,x,top,size){
+  var v=vendorOf(name);
+  if(!v){
+    var s9=size*0.75,off=(size-s9)/2;
+    g.save();g.strokeStyle="rgba(11,11,10,.4)";g.lineWidth=1.5;
+    g.strokeRect(x+off+.5,top+off+.5,s9-1,s9-1);g.restore();
+    return;
+  }
+  if(typeof Path2D!=="function")return;
+  g.save();
+  g.translate(x,top);g.scale(size/24,size/24);
+  g.fillStyle="rgba(11,11,10,.8)";
+  g.fill(new Path2D(MARKS[v[1]]));
+  g.restore();
+}
+
 function cardImage(){
   if(!D||!CARD)return null;
   var W=460,PAD=24,SCALE=2;
@@ -2031,7 +2069,8 @@ function cardImage(){
       ["requests",comma(T2.requests)],
       ["busiest month",CARD.busiest],
       ["read back from cache",pct(T2.cache_hit_rate)],
-      ["top model",(D.models&&D.models[0]?D.models[0].name:"")],
+      ["top model",(D.models&&D.models[0]?D.models[0].name:""),
+        (D.models&&D.models[0]?D.models[0].name:"")],
       ["at API list prices",usd(M.api_equivalent)]
     ];
     if(!measureOnly){g.strokeStyle=LINE;g.beginPath();g.moveTo(PAD,y+.5);g.lineTo(W-PAD,y+.5);g.stroke();}
@@ -2042,6 +2081,10 @@ function cardImage(){
         g.fillStyle=MUTE;g.textAlign="left";g.fillText(r[0],PAD,y+11);
         g.font='560 13.5px "Geist",system-ui,sans-serif';
         g.fillStyle=INK;g.textAlign="right";g.fillText(String(r[1]),W-PAD,y+11);
+        if(r[2]){
+          var tw=g.measureText(String(r[1])).width;
+          drawMark(g,r[2],W-PAD-tw-7-12,y+11-10,12);
+        }
       }
       y+=14+7;
       if(!measureOnly){g.strokeStyle=LINE;g.beginPath();g.moveTo(PAD,y+.5);g.lineTo(W-PAD,y+.5);g.stroke();}

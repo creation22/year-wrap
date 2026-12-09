@@ -433,6 +433,65 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+// Every coding tool this looks for, whether or not it can be counted. A tool
+// that keeps no readable per-request counts is still reported, because a deck
+// that silently counts three of somebody's six subscriptions is telling them
+// something untrue about their year.
+export const KNOWN_TOOLS = [
+  { id: "claude", label: "Claude Code", vendor: "Anthropic", counted: true,
+    paths: [".claude"] },
+  { id: "codex", label: "Codex", vendor: "OpenAI", counted: true,
+    paths: [".codex"] },
+  { id: "opencode", label: "OpenCode", vendor: "Mixed", counted: true,
+    paths: [".local/share/opencode", ".opencode"] },
+
+  { id: "antigravity", label: "Antigravity", vendor: "Google", counted: false,
+    paths: [".gemini/antigravity"],
+    why: "stores its conversations as protocol buffers with no published schema" },
+  { id: "gemini", label: "Gemini CLI", vendor: "Google", counted: false,
+    paths: [".gemini/tmp"],
+    why: "keeps transcripts without per-request token counts" },
+  { id: "cursor", label: "Cursor", vendor: "Anysphere", counted: false,
+    paths: ["AppData/Roaming/Cursor", "Library/Application Support/Cursor", ".config/Cursor"],
+    why: "keeps usage on its own servers, not on this machine" },
+  { id: "copilot", label: "Copilot CLI", vendor: "GitHub", counted: false,
+    paths: [".copilot"],
+    why: "writes logs with no token counts in them" },
+  { id: "cline", label: "Cline", vendor: "Cline", counted: false,
+    paths: [".cline"],
+    why: "records sessions without the usage each one spent" },
+  { id: "aider", label: "aider", vendor: "aider", counted: false,
+    paths: [".aider"],
+    why: "writes its costs beside each project rather than in one place" },
+  { id: "windsurf", label: "Windsurf", vendor: "Codeium", counted: false,
+    paths: [".codeium/windsurf"],
+    why: "keeps usage on its own servers, not on this machine" },
+  { id: "goose", label: "goose", vendor: "Block", counted: false,
+    paths: [".local/share/goose", "AppData/Roaming/Block/goose"],
+    why: "not read yet" },
+  { id: "zed", label: "Zed", vendor: "Zed", counted: false,
+    paths: [".config/zed", "AppData/Roaming/Zed", "Library/Application Support/Zed"],
+    why: "keeps usage on its own servers, not on this machine" },
+];
+
+/**
+ * What is actually installed here. Returns one row per tool found, so the deck
+ * can say which of somebody's tools it counted and which it could not.
+ */
+export function detectTools(home) {
+  const found = [];
+  for (const t of KNOWN_TOOLS) {
+    const where = t.paths.map((rel) => join(home, ...rel.split("/")))
+      .find((abs) => existsSync(abs));
+    if (!where) continue;
+    found.push({
+      id: t.id, label: t.label, vendor: t.vendor,
+      counted: !!t.counted, why: t.why || "",
+    });
+  }
+  return found;
+}
+
 export async function run({ years = null, redact = false, subs = null, handle = "",
   claudeRoot = null, codexRoot = null, opencodeRoot = null, progress = null } = {}) {
   const home = homedir();
@@ -447,6 +506,8 @@ export async function run({ years = null, redact = false, subs = null, handle = 
   if (existsSync(opencodeRoot)) await scanOpencode(wrap, opencodeRoot, progress);
   if (progress) progress("building", 1, 1);
   const data = build(wrap, subs || {}, years);
+  // Which tools are on this machine, counted or not.
+  data.tools_found = detectTools(home);
   // A name the person typed themselves. It rides along so the card is signed;
   // nothing sends it anywhere on its own.
   if (handle) data.handle = String(handle).trim().replace(/^@+/, "").slice(0, 30);
